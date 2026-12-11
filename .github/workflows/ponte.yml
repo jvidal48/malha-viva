@@ -1,0 +1,41 @@
+name: ponte
+
+on:
+  schedule:
+    # fora do início da hora, quando o GitHub mais atrasa agendamentos
+    - cron: "7,17,27,37,47,57 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ponte
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      # fixado no commit da v7.0.1 (tag pode ser movida; commit não)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Coletar e salvar na branch data
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "ponte"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/data >/dev/null; then
+            git fetch --depth=1 origin data
+            git worktree add -B data dados FETCH_HEAD
+          else
+            git worktree add --detach dados
+            git -C dados checkout --orphan data
+            git -C dados rm -rfq .
+          fi
+          python3 ponte/coleta.py --saida dados
+          touch dados/.nojekyll
+          git -C dados add latest.json history .nojekyll
+          git -C dados commit -qm "coleta $(date -u +%FT%RZ)"
+          git -C dados push origin data

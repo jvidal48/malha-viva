@@ -1,0 +1,13 @@
+# backups locais do app
+index.v*.html
+# rascunhos com dados pessoais
+email-*.md
+# saída da ponte (vai para a branch data pelo workflow)
+dados/
+__pycache__/
+# estado local de ferramentas
+.claude/
+.claude-flow/
+# notas de trabalho: ficam só no computador
+CLAUDE.md
+HANDOFF.md
