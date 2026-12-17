@@ -21,6 +21,7 @@ from datetime import datetime, timedelta, timezone
 ARCGIS = "https://services8.arcgis.com/TpaOLI1HCh5AcRQB/ArcGIS/rest/services/Grouplayer_SVIDA_SMDCG/FeatureServer"
 INMET = "https://apiprevmet3.inmet.gov.br/avisos/ativos"
 METEO = "https://api.open-meteo.com/v1/forecast"
+CEMADEN = "https://resources.cemaden.gov.br/dados/311_24.json"  # arquivo público do mapa interativo (JSONP)
 IBGE_NITEROI = "3303302"
 BRT = timezone(timedelta(hours=-3))
 # mesmos pontos e modelos do app (NPTS e MODEL_LIST no index.html)
@@ -28,14 +29,17 @@ PONTOS = [(-22.883, -43.104), (-22.95, -43.03), (-22.88, -42.99), (-22.86, -43.1
 MODELOS = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless"]
 
 
-def baixar(url, params=None, tentativas=3, espera=5):
+def baixar(url, params=None, tentativas=3, espera=5, jsonp=False):
     if params:
         url += "?" + urllib.parse.urlencode(params)
     for n in range(tentativas):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "malha-viva-ponte"})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                j = json.load(r)
+            with urllib.request.urlopen(req, timeout=60) as r:
+                texto = r.read().decode("utf-8")
+            if jsonp:  # "estacoes([...])" -> "[...]"
+                texto = texto[texto.index("(") + 1:texto.rindex(")")]
+            j = json.loads(texto)
             # o ArcGIS responde 200 mesmo quando dá erro
             if isinstance(j, dict) and j.get("error"):
                 raise RuntimeError(f"erro do serviço: {str(j['error'])[:150]}")
@@ -116,6 +120,29 @@ def vento_altitude():
     return {"horas": h["time"], **{c: h[c] for c in campos}}
 
 
+def cemaden_rj(saida=None):
+    """Pluviômetros do Cemaden no estado do RJ: acumulado das últimas 24 h.
+
+    Para não inchar o histórico, cada rodada guarda só [código, mm24h].
+    Nome, cidade e coordenadas vão para cemaden_rj_estacoes.json (sobrescrito a cada rodada).
+    """
+    j = baixar(CEMADEN, jsonp=True)
+    bloco = j[0]
+    todas = [e for e in bloco["estacao"] if e.get("uf") == "RJ" and e.get("tipoestacao") == "Pluviométrica"]
+    if not todas:
+        raise RuntimeError("nenhuma estação do RJ no arquivo")
+    leituras = [[e["codestacao"], e["acumulado"]] for e in todas if e.get("acumulado") is not None]
+    if not leituras:
+        raise RuntimeError("nenhuma estação do RJ com leitura")
+    if saida is not None:
+        cadastro = {e["codestacao"]: {"nome": e.get("nomeestacao"), "cidade": e.get("cidade"),
+                                      "lat": e.get("latitude"), "lon": e.get("longitude")} for e in todas}
+        (saida / "cemaden_rj_estacoes.json").write_text(
+            json.dumps(cadastro, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # "atualizado" vem como "AAAA-MM-DD hh:mm:ss UTC"
+    return {"atualizado": bloco.get("atualizado"), "mm24h": leituras, "sem_leitura": len(todas) - len(leituras)}
+
+
 FONTES = {
     "pluviometros": ("medida", "Defesa Civil de Niterói", pluviometros),
     "estagio": ("oficial", "Defesa Civil de Niterói", estagio),
@@ -123,15 +150,16 @@ FONTES = {
     "avisos_inmet": ("oficial", "INMET", avisos_inmet),
     "modelos": ("modelo", "Open-Meteo (CC BY 4.0)", modelos),
     "vento_altitude": ("modelo", "Open-Meteo (CC BY 4.0)", vento_altitude),
+    "cemaden_rj": ("medida", "Cemaden", cemaden_rj),
 }
 
 
-def coletar():
+def coletar(saida=None):
     rodada = {"coletado": datetime.now(timezone.utc).isoformat(timespec="seconds"), "fontes": {}}
     for chave, (tipo, fonte, funcao) in FONTES.items():
         item = {"tipo": tipo, "fonte": fonte, "ok": True}
         try:
-            item["dados"] = funcao()
+            item["dados"] = funcao(saida) if chave == "cemaden_rj" else funcao()
         except Exception as e:
             item.update(ok=False, erro=f"{type(e).__name__}: {e}"[:200])
             print(f"::warning::{chave} falhou: {item['erro']}")
@@ -152,7 +180,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--saida", required=True, type=pathlib.Path)
     saida = p.parse_args().saida
-    rodada = coletar()
+    saida.mkdir(parents=True, exist_ok=True)
+    rodada = coletar(saida)
     gravar(rodada, saida)
     ok = [k for k, v in rodada["fontes"].items() if v["ok"]]
     print(f"{len(ok)} de {len(FONTES)} fontes ok: {', '.join(ok) or 'nenhuma'}")

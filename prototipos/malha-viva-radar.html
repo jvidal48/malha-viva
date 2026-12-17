@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malha Viva Niterói — Radar</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1433;--glass:rgba(14,24,58,.78);--line:rgba(255,255,255,.12);--ink:#eef2ff;--mute:#9aa6d6;--blue:#3b4fd8;--teal:#4fc1c6;--yel:#f7e463;--red:#e8452c;--org:#f59a3a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Red Hat Text",system-ui,sans-serif;overflow:hidden}
+h1,h2,.big{font-family:"Red Hat Display",system-ui,sans-serif}
+#map{position:fixed;inset:0;background:#0b1433}
+.panel{position:fixed;z-index:500;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+button,select,input{font:inherit;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Mapa de Niterói com radar de chuva"></div>
+
+<style>
+#side{top:16px;left:16px;width:340px;max-height:calc(100% - 150px);overflow:auto;padding:18px}
+#side h1{font-size:26px;line-height:1.05;margin:0 0 4px;font-weight:800}
+#side .sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+.stage{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);margin-bottom:12px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--teal);box-shadow:0 0 12px currentColor}
+.stage b{font-family:"Red Hat Display";font-size:16px}
+.stage small{display:block;color:var(--mute);font-size:12px}
+#search{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:16px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kpi{background:rgba(255,255,255,.05);border-radius:12px;padding:10px}
+.kpi .big{font-size:24px;font-weight:800;line-height:1.1}
+.kpi span{display:block;color:var(--mute);font-size:12px}
+.agent{border:1px solid rgba(79,193,198,.45);background:rgba(79,193,198,.08);border-radius:12px;padding:12px;margin-bottom:12px}
+.agent h2{font-size:14px;margin:0 0 6px;color:var(--teal)}
+.agent p{margin:0;font-size:14px}
+.agent small{display:block;color:var(--mute);font-size:12px;margin-top:6px}
+.layers{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:999px;padding:8px 12px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+.chip:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+#rank h2{font-size:14px;margin:0 0 6px;color:var(--mute);font-weight:600}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;font-size:14px}
+.row b{font-family:"Red Hat Display"}
+.foot{color:var(--mute);font-size:12px;margin-top:10px}
+.foot a{color:var(--teal)}
+#toggle{display:none}
+@media(max-width:720px){#side{top:auto;bottom:150px;left:8px;right:8px;width:auto;max-height:42vh}#side.min{max-height:64px;overflow:hidden}#toggle{display:block;position:absolute;right:10px;top:10px;border:0;background:rgba(255,255,255,.1);border-radius:10px;width:44px;height:44px;cursor:pointer}}
+</style>
+<aside class="panel" id="side">
+  <button id="toggle" aria-label="Recolher painel">▾</button>
+  <h1>Malha Viva Niterói</h1>
+  <p class="sub" id="updated">Carregando dados ao vivo…</p>
+  <div class="stage" id="stage"><span class="dot"></span><div><b>Estágio oficial: …</b><small>Defesa Civil de Niterói</small></div></div>
+  <input id="search" list="bairros" placeholder="Buscar bairro ou estação" aria-label="Buscar bairro ou estação">
+  <datalist id="bairros"></datalist>
+  <div class="kpis">
+    <div class="kpi"><div class="big" id="kTemp">–</div><span id="kFeel">sensação –</span></div>
+    <div class="kpi"><div class="big" id="kRain">–</div><span>maior chuva na última hora</span></div>
+    <div class="kpi"><div class="big" id="k24">–</div><span id="k24l">maior acumulado 24 h</span></div>
+    <div class="kpi"><div class="big" id="kProb">–</div><span>chance de chuva nas próximas 6 h</span></div>
+  </div>
+  <div class="agent"><h2>Leitura do agente</h2><p id="agentTxt">Analisando…</p><small>Prévia: resumo por regras simples. A versão com IA vem na fase 2. O estágio oficial da Defesa Civil sempre prevalece.</small></div>
+  <div class="layers" id="layers"></div>
+  <div id="rank"><h2>Estações com mais chuva (96 h)</h2><div id="rankList"></div></div>
+  <p class="foot">Dados: <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> (radar), Defesa Civil de Niterói (pluviômetros, sirenes, apoio), <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (previsão). Protótipo, não substitui alertas oficiais. Emergência: Defesa Civil 199.</p>
+</aside>
+
+<style>
+#time{left:50%;transform:translateX(-50%);bottom:16px;width:min(760px,calc(100% - 16px));padding:12px 16px}
+.trow{display:flex;align-items:center;gap:12px}
+#play{width:48px;height:48px;border-radius:50%;border:0;background:var(--yel);color:#0b1433;font-size:20px;cursor:pointer;flex:none}
+#slider{flex:1;accent-color:var(--yel);height:44px}
+#clock{font-family:"Red Hat Display";font-weight:800;font-size:20px;width:84px;text-align:right}
+#clock small{display:block;font:500 11px "Red Hat Text";color:var(--mute)}
+#fc{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;align-items:end;height:46px;margin-top:8px}
+#fc div{background:linear-gradient(var(--teal),var(--blue));border-radius:3px 3px 0 0;min-height:2px;position:relative}
+#fcl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;font-size:11px;color:var(--mute);text-align:center}
+.legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mute);margin-top:6px}
+.legend i{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,#88ddee,#0099cc,#0077aa,#ffee00,#ff9900,#ff0000,#c10000)}
+</style>
+<section class="panel" id="time" aria-label="Linha do tempo do radar">
+  <div class="trow">
+    <button id="play" aria-label="Reproduzir radar">▶</button>
+    <input type="range" id="slider" min="0" max="0" value="0" aria-label="Momento do radar">
+    <div id="clock">--:--<small>radar</small></div>
+  </div>
+  <div class="legend">fraca<i></i>forte</div>
+  <div id="fc" aria-label="Previsão de chuva por hora"></div>
+  <div id="fcl"></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const AG='https://services8.arcgis.com/TpaOLI1HCh5AcRQB/ArcGIS/rest/services/Grouplayer_SVIDA_SMDCG/FeatureServer/';
+const NIT=[-22.905,-43.08];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+const map=L.map('map',{zoomControl:false,attributionControl:true}).setView(NIT,12);
+L.control.zoom({position:'topright'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(map);
+
+// ---- camadas
+const groups={radar:L.layerGroup().addTo(map),pluv:L.layerGroup().addTo(map),sir:L.layerGroup(),apoio:L.layerGroup()};
+const names={radar:'Radar',pluv:'Pluviômetros',sir:'Sirenes',apoio:'Pontos de apoio'};
+$('layers').innerHTML=Object.keys(groups).map(k=>`<button class="chip" data-k="${k}" aria-pressed="${map.hasLayer(groups[k])}">${names[k]}</button>`).join('');
+$('layers').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const g=groups[b.dataset.k];
+  if(map.hasLayer(g)){map.removeLayer(g);b.setAttribute('aria-pressed','false')}else{g.addTo(map);b.setAttribute('aria-pressed','true')}});
+
+// ---- radar animado (RainViewer)
+let frames=[],layers=[],idx=0,timer=null;
+const fmt=t=>new Date(t*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+function show(i){if(!layers.length)return;layers[idx]?.setOpacity(0);idx=i;layers[idx].setOpacity(.75);$('slider').value=i;
+  const ago=Math.round((Date.now()/1000-frames[i].time)/60);$('clock').innerHTML=`${fmt(frames[i].time)}<small>${ago<=12?'agora':'há '+ago+' min'}</small>`}
+async function radar(){
+  try{const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');const j=await r.json();
+    frames=j.radar.past.concat(j.radar.nowcast||[]);
+    layers=frames.map(f=>L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,maxZoom:19,zIndex:300,attribution:'Radar © RainViewer'}).addTo(groups.radar));
+    $('slider').max=frames.length-1;show(frames.length-1);
+  }catch(e){$('clock').innerHTML='--:--<small>radar indisponível</small>'}
+}
+$('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='▶';$('play').setAttribute('aria-label','Reproduzir radar');return}
+  $('play').textContent='❚❚';$('play').setAttribute('aria-label','Pausar radar');timer=setInterval(()=>show((idx+1)%layers.length),700)});
+$('slider').addEventListener('input',e=>show(+e.target.value));
+
+// ---- nível de atenção por acumulado (24 h; 41 mm = limite crítico UFF)
+const lvl=s=>s.p24>=41||s.p1>=30?{t:'Crítico',c:'#e8452c',n:3}:s.p24>=25||s.p1>=15?{t:'Alerta',c:'#f59a3a',n:2}:s.p24>=10||s.p1>=5?{t:'Atenção',c:'#f7e463',n:1}:{t:'Normal',c:'#4fc1c6',n:0};
+const stageColor={'NORMAL':'#4fc1c6','VIGILÂNCIA':'#4fc1c6','ATENÇÃO':'#f7e463','ALERTA':'#f59a3a','ALERTA MÁXIMO':'#e8452c'};
+const q=(layer,extra='')=>fetch(`${AG}${layer}/query?where=1%3D1&outFields=*&outSR=4326&f=json${extra}`).then(r=>r.json());
+const parseBR=s=>{const m=/(\d+)\/(\d+)\/(\d+) (\d+):(\d+)/.exec(s||'');return m?new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]):null};
+
+let stations=[],stage='';
+async function defesa(){
+  try{
+    const [p,st,si,ap]=await Promise.all([q(15),q(9,'&orderByFields=OBJECTID+DESC&resultRecordCount=1'),q(12),q(14)]);
+    stations=p.features.map(f=>({n:f.attributes.tx_estacao,d:parseBR(f.attributes.dt_data),p1:f.attributes.fl_pp1h||0,p4:f.attributes.fl_pp4h||0,p24:f.attributes.fl_pp24h||0,p96:f.attributes.fl_pp96h||0,lat:f.geometry?.y,lon:f.geometry?.x}))
+      .filter(s=>s.d&&Date.now()-s.d<3*3600e3&&!/teste/i.test(s.n)&&s.lat);
+    stations.forEach(s=>{const l=lvl(s);s.l=l;
+      s.m=L.circleMarker([s.lat,s.lon],{radius:7+Math.min(s.p24,60)/6,color:l.c,fillColor:l.c,fillOpacity:.55,weight:2}).addTo(groups.pluv)
+        .bindPopup(`<b>${esc(s.n)}</b><br>${esc(l.t)}<br>1 h: ${s.p1} mm · 24 h: ${s.p24} mm · 96 h: ${s.p96} mm<br><small>leitura ${esc(s.d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</small>`)});
+    $('bairros').innerHTML=stations.map(s=>`<option value="${esc(s.n)}">`).join('');
+    const top=[...stations].sort((a,b)=>b.p96-a.p96).slice(0,6);
+    $('rankList').innerHTML=top.map(s=>`<div class="row" data-n="${esc(s.n)}"><span>${esc(s.n)}</span><b>${s.p96.toFixed(1)} mm</b></div>`).join('');
+    const mx1=Math.max(0,...stations.map(s=>s.p1)),mx24=stations.reduce((a,b)=>b.p24>a.p24?b:a,{p24:0});
+    $('kRain').textContent=mx1.toFixed(1)+' mm';$('k24').textContent=mx24.p24.toFixed(1)+' mm';if(mx24.n)$('k24l').textContent='maior 24 h · '+mx24.n;
+    stage=(st.features[0]?.attributes.tx_estagio||'').toUpperCase();
+    const sc=stageColor[stage]||'#4fc1c6';
+    $('stage').innerHTML=`<span class="dot" style="background:${sc};color:${sc}"></span><div><b>Estágio oficial: ${esc(stage||'indisponível')}</b><small>Defesa Civil de Niterói</small></div>`;
+    si.features.forEach(f=>{const on=!/desmob/i.test(f.attributes.tx_status||'');
+      L.circleMarker([f.geometry.y,f.geometry.x],{radius:6,color:on?'#e8452c':'#9aa6d6',fillColor:on?'#e8452c':'#3b4fd8',fillOpacity:.9,weight:2}).addTo(groups.sir)
+        .bindPopup(`<b>Sirene ${esc(f.attributes.tx_sirene)}</b><br>${esc(f.attributes.tx_status||'')}`)});
+    ap.features.forEach(f=>L.circleMarker([f.geometry.y,f.geometry.x],{radius:5,color:'#f7e463',fillColor:'#f7e463',fillOpacity:.9,weight:1}).addTo(groups.apoio)
+        .bindPopup(`<b>Ponto de apoio</b><br>${esc(f.attributes.tx_local)}<br><small>${esc(f.attributes.tx_endereco||'')}</small>`));
+    $('updated').textContent=`${stations.length} pluviômetros ao vivo · atualizado ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;
+  }catch(e){$('updated').textContent='Não consegui ler os dados da Defesa Civil agora.'}
+}
+
+// ---- previsão (Open-Meteo)
+let fc=null;
+async function previsao(){
+  try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${NIT[0]}&longitude=${NIT[1]}&current=temperature_2m,apparent_temperature,precipitation,wind_gusts_10m&hourly=precipitation,precipitation_probability&forecast_hours=12&timezone=America%2FSao_Paulo`;
+    fc=await (await fetch(u)).json();
+    $('kTemp').textContent=Math.round(fc.current.temperature_2m)+'°';$('kFeel').textContent='sensação '+Math.round(fc.current.apparent_temperature)+'° · rajada '+Math.round(fc.current.wind_gusts_10m)+' km/h';
+    const pr=fc.hourly.precipitation,pp=fc.hourly.precipitation_probability,mx=Math.max(2,...pr);
+    $('kProb').textContent=Math.max(...pp.slice(0,6))+'%';
+    $('fc').innerHTML=pr.map((v,i)=>`<div style="height:${Math.max(3,v/mx*100)}%" title="${v} mm · ${pp[i]}%"></div>`).join('');
+    $('fcl').innerHTML=fc.hourly.time.map((t,i)=>`<span>${i%2?'':t.slice(11,13)+'h'}</span>`).join('');
+  }catch(e){$('kProb').textContent='–'}
+}
+
+// ---- leitura do agente (regras)
+function agente(){
+  const top=[...stations].sort((a,b)=>b.l.n-a.l.n||b.p24-a.p24)[0];
+  const sum6=fc?fc.hourly.precipitation.slice(0,6).reduce((a,b)=>a+b,0):0;
+  const prob=fc?Math.max(...fc.hourly.precipitation_probability.slice(0,6)):0;
+  let t;
+  if(!stations.length)t='Sem leitura dos pluviômetros agora.';
+  else if(top.l.n>=2)t=`${top.n} já acumulou ${top.p24.toFixed(1)} mm em 24 h (${top.l.t.toLowerCase()}). ${sum6>5?`A previsão indica mais ${sum6.toFixed(1)} mm nas próximas 6 h. Evite encostas e áreas que alagam.`:'Fique atento a novos avisos.'}`;
+  else if(sum6>=10)t=`Sem chuva forte agora, mas a previsão aponta cerca de ${sum6.toFixed(1)} mm nas próximas 6 h (${prob}% de chance). Bom momento para se preparar.`;
+  else if(top.p24>0)t=`Chuva fraca: o maior acumulado em 24 h é ${top.p24.toFixed(1)} mm em ${top.n}. Nenhum ponto perto do limite crítico de 41 mm.`;
+  else t=`Tempo firme em Niterói: nenhum pluviômetro registrou chuva nas últimas 24 h${prob?`, e a chance nas próximas 6 h é de ${prob}%`:''}.`;
+  if(fc&&fc.current.apparent_temperature>=38)t+=` Sensação de ${Math.round(fc.current.apparent_temperature)}°: hidrate-se e evite sol forte.`;
+  $('agentTxt').textContent=t;
+}
+
+// ---- busca e ranking
+function goTo(n){const s=stations.find(x=>x.n.toLowerCase()===String(n).toLowerCase());if(!s)return;map.flyTo([s.lat,s.lon],14);s.m.openPopup()}
+$('search').addEventListener('change',e=>goTo(e.target.value));
+$('rankList').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)goTo(r.dataset.n)});
+$('toggle').addEventListener('click',()=>{$('side').classList.toggle('min')});
+
+async function load(){await Promise.all([radar(),defesa(),previsao()]);agente()}
+load();
+setInterval(()=>{groups.radar.clearLayers();groups.pluv.clearLayers();groups.sir.clearLayers();groups.apoio.clearLayers();load()},10*60e3);
+}
+</script>
+</body>
+</html>

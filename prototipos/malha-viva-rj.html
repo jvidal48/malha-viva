@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malha Viva RJ — Radar do estado</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1433;--glass:rgba(14,24,58,.8);--line:rgba(255,255,255,.12);--ink:#eef2ff;--mute:#9aa6d6;--blue:#3b4fd8;--teal:#4fc1c6;--yel:#f7e463;--org:#f59a3a;--red:#e8452c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Red Hat Text",system-ui,sans-serif;overflow:hidden}
+h1,h2,.big{font-family:"Red Hat Display",system-ui,sans-serif}
+#map{position:fixed;inset:0;background:#0b1433}
+.panel{position:fixed;z-index:500;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+button,input{font:inherit;color:var(--ink)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#14204a;color:var(--ink)}
+.leaflet-container a.leaflet-popup-close-button{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Mapa do estado do Rio de Janeiro com radar e pluviômetros"></div>
+
+<style>
+#side{top:16px;left:16px;width:360px;max-height:calc(100% - 180px);overflow:auto;padding:18px}
+#side h1{font-size:26px;line-height:1.05;margin:0 0 4px;font-weight:800}
+.sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+#search{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:16px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kpi{background:rgba(255,255,255,.05);border-radius:12px;padding:10px}
+.kpi .big{font-size:24px;font-weight:800;line-height:1.1}
+.kpi span{display:block;color:var(--mute);font-size:12px}
+.agent{border:1px solid rgba(79,193,198,.45);background:rgba(79,193,198,.08);border-radius:12px;padding:12px;margin-bottom:12px}
+.agent h2{font-size:14px;margin:0 0 6px;color:var(--teal)}
+.agent p{margin:0;font-size:14px}
+.agent small{display:block;color:var(--mute);font-size:12px;margin-top:6px}
+.layers{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:999px;padding:8px 12px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+.rank h2{font-size:14px;margin:4px 0 6px;color:var(--mute);font-weight:600}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;font-size:14px}
+.row i{width:10px;height:10px;border-radius:50%}
+.row b{font-family:"Red Hat Display"}
+.lv{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:8px 0}
+.lv span{display:flex;align-items:center;gap:5px}.lv i{width:10px;height:10px;border-radius:50%}
+.foot{color:var(--mute);font-size:12px;margin-top:10px}
+.foot a{color:var(--teal)}
+#toggle{display:none}
+@media(max-width:720px){#side{top:auto;bottom:178px;left:8px;right:8px;width:auto;max-height:40vh}#side.min{max-height:64px;overflow:hidden}#toggle{display:block;position:absolute;right:10px;top:10px;border:0;background:rgba(255,255,255,.1);border-radius:10px;width:44px;height:44px;cursor:pointer}}
+</style>
+<aside class="panel" id="side">
+  <button id="toggle" aria-label="Recolher painel">▾</button>
+  <h1>Malha Viva RJ</h1>
+  <p class="sub" id="updated">Carregando dados ao vivo…</p>
+  <input id="search" list="lugares" placeholder="Buscar cidade ou estação" aria-label="Buscar cidade ou estação">
+  <datalist id="lugares"></datalist>
+  <div class="kpis">
+    <div class="kpi"><div class="big" id="kMax">–</div><span id="kMaxL">maior chuva em 24 h</span></div>
+    <div class="kpi"><div class="big" id="kCities">–</div><span>cidades com chuva ≥ 25 mm em 24 h</span></div>
+    <div class="kpi"><div class="big" id="kTemp">–</div><span id="kFeel">sensação –</span></div>
+    <div class="kpi"><div class="big" id="kProb">–</div><span id="kProbL">chance de chuva em 6 h</span></div>
+  </div>
+  <div class="agent"><h2>Leitura do agente</h2><p id="agentTxt">Analisando o estado…</p><small>Prévia por regras simples; a IA entra na fase 2. Os alertas oficiais (Defesa Civil, INEA, Cemaden) sempre prevalecem.</small></div>
+  <div class="layers" id="layers"></div>
+  <div class="lv"><span><i style="background:#4fc1c6"></i>até 10 mm</span><span><i style="background:#f7e463"></i>10–25</span><span><i style="background:#f59a3a"></i>25–50</span><span><i style="background:#e8452c"></i>50+ mm em 24 h</span></div>
+  <div class="rank"><h2>Cidades com mais chuva (24 h)</h2><div id="rankList"></div></div>
+  <p class="foot">Toque no mapa para ver a previsão daquele ponto. Dados: <a href="https://mapainterativo.cemaden.gov.br" target="_blank" rel="noopener">Cemaden</a> (352 pluviômetros no RJ), Defesa Civil de Niterói, <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> (radar), <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (previsão). Faixas de cor são referência inicial, não limites oficiais. Protótipo: não substitui alertas oficiais. Emergência: Defesa Civil 199 · Bombeiros 193.</p>
+</aside>
+
+<style>
+#time{left:50%;transform:translateX(-50%);bottom:16px;width:min(780px,calc(100% - 16px));padding:12px 16px}
+.trow{display:flex;align-items:center;gap:12px}
+#play{width:48px;height:48px;border-radius:50%;border:0;background:var(--yel);color:#0b1433;font-size:20px;cursor:pointer;flex:none}
+#slider{flex:1;accent-color:var(--yel);height:44px}
+#clock{font-family:"Red Hat Display";font-weight:800;font-size:20px;width:90px;text-align:right}
+#clock small{display:block;font:500 11px "Red Hat Text";color:var(--mute)}
+.legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mute);margin-top:4px}
+.legend i{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,#88ddee,#0099cc,#0077aa,#ffee00,#ff9900,#ff0000,#c10000)}
+#fcTitle{font-size:12px;color:var(--mute);margin:8px 0 4px}
+#fc{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;align-items:end;height:44px}
+#fc div{background:linear-gradient(var(--teal),var(--blue));border-radius:3px 3px 0 0;min-height:2px}
+#fcl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;font-size:11px;color:var(--mute);text-align:center}
+</style>
+<section class="panel" id="time" aria-label="Linha do tempo do radar e previsão">
+  <div class="trow">
+    <button id="play" aria-label="Reproduzir radar">▶</button>
+    <input type="range" id="slider" min="0" max="0" value="0" aria-label="Momento do radar">
+    <div id="clock">--:--<small>radar</small></div>
+  </div>
+  <div class="legend">radar: fraca<i></i>forte</div>
+  <div id="fcTitle">Próximas 12 h · Rio de Janeiro</div>
+  <div id="fc" aria-label="Previsão de chuva por hora"></div>
+  <div id="fcl"></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const title=s=>String(s||'').toLowerCase().replace(/(^|[\s(-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+const hm=d=>d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const col=v=>v>=50?'#e8452c':v>=25?'#f59a3a':v>=10?'#f7e463':'#4fc1c6';
+
+const map=L.map('map',{zoomControl:false}).setView([-22.35,-42.6],8);
+L.control.zoom({position:'topright'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(map);
+
+const G={radar:L.layerGroup().addTo(map),campo:L.layerGroup().addTo(map),pluv:L.layerGroup().addTo(map),nit:L.layerGroup().addTo(map)};
+const NAMES={radar:'Radar',campo:'Mancha de chuva',pluv:'Pluviômetros Cemaden',nit:'Defesa Civil Niterói'};
+$('layers').innerHTML=Object.keys(G).map(k=>`<button class="chip" data-k="${k}" aria-pressed="true">${NAMES[k]}</button>`).join('');
+$('layers').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const g=G[b.dataset.k];const on=map.hasLayer(g);on?map.removeLayer(g):g.addTo(map);b.setAttribute('aria-pressed',String(!on))});
+
+/* ---------- radar animado ---------- */
+let frames=[],rl=[],idx=0,timer=null;
+function show(i){if(!rl.length)return;rl[idx]?.setOpacity(0);idx=i;rl[i].setOpacity(.72);$('slider').value=i;
+  const ago=Math.round((Date.now()/1000-frames[i].time)/60);$('clock').innerHTML=`${hm(new Date(frames[i].time*1000))}<small>${ago<=12?'agora':'há '+ago+' min'}</small>`}
+async function radar(){
+  try{const j=await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();
+    G.radar.clearLayers();frames=j.radar.past.concat(j.radar.nowcast||[]);
+    rl=frames.map(f=>L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,maxZoom:19,zIndex:300,attribution:'Radar © RainViewer'}).addTo(G.radar));
+    $('slider').max=frames.length-1;idx=0;show(frames.length-1);
+  }catch(e){$('clock').innerHTML='--:--<small>radar indisponível</small>'}
+}
+$('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='▶';$('play').setAttribute('aria-label','Reproduzir radar');return}
+  $('play').textContent='❚❚';$('play').setAttribute('aria-label','Pausar radar');timer=setInterval(()=>show((idx+1)%rl.length),650)});
+$('slider').addEventListener('input',e=>show(+e.target.value));
+
+/* ---------- Cemaden: 352 pluviômetros do RJ (JSONP, acumulado 24 h) ---------- */
+let est=[],cities=[],updatedUTC='';
+function cemaden(){
+  return new Promise(res=>{
+    window.estacoes=d=>{try{
+      updatedUTC=d[0].atualizado;
+      est=d[0].estacao.filter(x=>x.uf==='RJ'&&x.tipoestacao==='Pluviométrica'&&x.acumulado!==null&&x.latitude)
+        .map(x=>({n:x.nomeestacao,c:title(x.cidade),v:+x.acumulado,lat:+x.latitude,lon:+x.longitude}));
+    }catch(e){est=[]}res()};
+    const s=document.createElement('script');
+    s.src='https://resources.cemaden.gov.br/dados/311_24.json?callback=estacoes&_='+Date.now();
+    s.onerror=()=>res();document.body.appendChild(s);setTimeout(res,20000);
+  });
+}
+function drawCemaden(){
+  G.pluv.clearLayers();G.campo.clearLayers();
+  est.forEach(s=>{
+    if(s.v>=2)L.circle([s.lat,s.lon],{radius:4000+Math.min(s.v,80)*90,stroke:false,fillColor:col(s.v),fillOpacity:.18,interactive:false}).addTo(G.campo);
+    s.m=L.circleMarker([s.lat,s.lon],{radius:s.v>=10?6:4,color:col(s.v),fillColor:col(s.v),fillOpacity:.85,weight:1}).addTo(G.pluv)
+      .bindPopup(`<b>${esc(s.n)}</b><br>${esc(s.c)}<br>${s.v.toFixed(1)} mm em 24 h<br><small>Cemaden</small>`)
+      .on('click',()=>forecastAt(s.lat,s.lon,s.c));
+  });
+  const by={};est.forEach(s=>{(by[s.c]??=[]).push(s)});
+  cities=Object.entries(by).map(([c,a])=>{const top=a.reduce((p,q)=>q.v>p.v?q:p);return{c,v:top.v,s:top,n:a.length}}).sort((a,b)=>b.v-a.v);
+  $('rankList').innerHTML=cities.slice(0,8).map(c=>`<div class="row" data-c="${esc(c.c)}"><i style="background:${col(c.v)}"></i><span>${esc(c.c)} <small style="color:var(--mute)">· ${esc(c.s.n)}</small></span><b>${c.v.toFixed(1)} mm</b></div>`).join('');
+  $('lugares').innerHTML=[...cities.map(c=>c.c),...est.map(s=>s.n)].map(v=>`<option value="${esc(v)}">`).join('');
+  const top=cities[0];
+  if(top){$('kMax').textContent=top.v.toFixed(1)+' mm';$('kMaxL').textContent='maior 24 h · '+top.c}
+  $('kCities').textContent=cities.filter(c=>c.v>=25).length;
+  const u=updatedUTC?new Date(updatedUTC.replace(' UTC','Z').replace(' ','T')):null;
+  $('updated').textContent=`${est.length} pluviômetros com leitura em ${cities.length} cidades${u&&!isNaN(u)?' · Cemaden às '+hm(u):''}`;
+}
+
+/* ---------- Defesa Civil de Niterói (1 h, 24 h, 96 h + estágio) ---------- */
+const AG='https://services8.arcgis.com/TpaOLI1HCh5AcRQB/ArcGIS/rest/services/Grouplayer_SVIDA_SMDCG/FeatureServer/';
+const parseBR=s=>{const m=/(\d+)\/(\d+)\/(\d+) (\d+):(\d+)/.exec(s||'');return m?new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]):null};
+let nit=[],stage='';
+async function niteroi(){
+  try{const q=(l,x='')=>fetch(`${AG}${l}/query?where=1%3D1&outFields=*&outSR=4326&f=json${x}`).then(r=>r.json());
+    const [p,st]=await Promise.all([q(15),q(9,'&orderByFields=OBJECTID+DESC&resultRecordCount=1')]);
+    stage=st.features[0]?.attributes.tx_estagio||'';
+    nit=p.features.map(f=>({n:f.attributes.tx_estacao,d:parseBR(f.attributes.dt_data),p1:f.attributes.fl_pp1h||0,v:f.attributes.fl_pp24h||0,p96:f.attributes.fl_pp96h||0,lat:f.geometry?.y,lon:f.geometry?.x}))
+      .filter(s=>s.d&&Date.now()-s.d<3*3600e3&&!/teste/i.test(s.n)&&s.lat);
+    G.nit.clearLayers();
+    nit.forEach(s=>{s.m=L.circleMarker([s.lat,s.lon],{radius:5,color:'#fff',fillColor:col(s.v),fillOpacity:.95,weight:1.5}).addTo(G.nit)
+      .bindPopup(`<b>${esc(s.n)}</b> · Niterói<br>1 h: ${s.p1} mm · 24 h: ${s.v} mm · 96 h: ${s.p96} mm<br><small>Defesa Civil de Niterói · estágio ${esc(stage)}</small>`)
+      .on('click',()=>forecastAt(s.lat,s.lon,'Niterói'))});
+  }catch(e){}
+}
+
+/* ---------- previsão no ponto (Open-Meteo) ---------- */
+let fc=null,fcPlace='Rio de Janeiro';
+async function forecastAt(lat,lon,place){
+  try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,apparent_temperature,wind_gusts_10m&hourly=precipitation,precipitation_probability&forecast_hours=12&timezone=America%2FSao_Paulo`;
+    fc=await (await fetch(u)).json();fcPlace=place;
+    $('kTemp').textContent=Math.round(fc.current.temperature_2m)+'°';
+    $('kFeel').textContent=`sensação ${Math.round(fc.current.apparent_temperature)}° · rajada ${Math.round(fc.current.wind_gusts_10m)} km/h · ${place}`;
+    const pr=fc.hourly.precipitation,pp=fc.hourly.precipitation_probability,mx=Math.max(2,...pr);
+    $('kProb').textContent=Math.max(...pp.slice(0,6))+'%';$('kProbL').textContent='chance de chuva em 6 h · '+place;
+    $('fcTitle').textContent=`Próximas 12 h · ${place} · total ${pr.reduce((a,b)=>a+b,0).toFixed(1)} mm`;
+    $('fc').innerHTML=pr.map((v,i)=>`<div style="height:${Math.max(3,v/mx*100)}%" title="${v} mm · ${pp[i]}%"></div>`).join('');
+    $('fcl').innerHTML=fc.hourly.time.map((t,i)=>`<span>${i%2?'':t.slice(11,13)+'h'}</span>`).join('');
+    agente();
+  }catch(e){$('kProb').textContent='–'}
+}
+const nearestCity=(lat,lon)=>est.reduce((b,s)=>{const d=(s.lat-lat)**2+(s.lon-lon)**2;return d<b.d?{d,c:s.c}:b},{d:Infinity,c:'ponto escolhido'}).c;
+map.on('click',e=>forecastAt(e.latlng.lat,e.latlng.lng,nearestCity(e.latlng.lat,e.latlng.lng)));
+
+/* ---------- leitura do agente (regras) ---------- */
+function agente(){
+  const hot=cities.filter(c=>c.v>=25),crit=cities.filter(c=>c.v>=50);
+  let t='';
+  if(!cities.length)t='Sem leitura dos pluviômetros do Cemaden agora.';
+  else if(crit.length)t=`Chuva forte no estado: ${crit.slice(0,3).map(c=>`${c.c} (${c.v.toFixed(0)} mm)`).join(', ')} passaram de 50 mm em 24 h. Solo encharcado aumenta o risco de deslizamento e alagamento nessas áreas.`;
+  else if(hot.length)t=`${hot.length} cidade${hot.length>1?'s':''} com mais de 25 mm em 24 h, puxadas por ${hot[0].c} (${hot[0].v.toFixed(0)} mm). Vale acompanhar encostas e rios dessas regiões.`;
+  else t=`Chuva fraca ou ausente no estado: o maior acumulado em 24 h é ${cities[0].v.toFixed(1)} mm em ${cities[0].c}.`;
+  if(fc){const s6=fc.hourly.precipitation.slice(0,6).reduce((a,b)=>a+b,0),p=Math.max(...fc.hourly.precipitation_probability.slice(0,6));
+    t+=s6>=5?` Em ${fcPlace}, a previsão indica cerca de ${s6.toFixed(0)} mm nas próximas 6 h (${p}% de chance).`:p>=50?` Em ${fcPlace}, ${p}% de chance de chuva nas próximas 6 h, com volumes baixos.`:` Em ${fcPlace}, pouca chuva prevista nas próximas 6 h.`;
+    if(fc.current.apparent_temperature>=38)t+=` Sensação de ${Math.round(fc.current.apparent_temperature)}°: hidrate-se e evite sol forte.`}
+  if(stage&&!/normal|vigil/i.test(stage))t+=` Niterói está em estágio ${stage.toLowerCase()} pela Defesa Civil.`;
+  $('agentTxt').textContent=t;
+}
+
+/* ---------- busca e ranking ---------- */
+function goTo(v){v=String(v).toLowerCase();
+  const c=cities.find(x=>x.c.toLowerCase()===v);const s=c?c.s:est.find(x=>x.n.toLowerCase()===v);
+  if(!s)return;map.flyTo([s.lat,s.lon],12);s.m.openPopup();forecastAt(s.lat,s.lon,s.c)}
+$('search').addEventListener('change',e=>goTo(e.target.value));
+$('rankList').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)goTo(r.dataset.c)});
+$('toggle').addEventListener('click',()=>$('side').classList.toggle('min'));
+
+async function load(){await Promise.all([radar(),cemaden().then(drawCemaden),niteroi(),forecastAt(-22.91,-43.2,fcPlace)]);agente()}
+load();
+setInterval(load,10*60e3);
+}
+</script>
+</body>
+</html>
