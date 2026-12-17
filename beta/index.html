@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#072434">
+<title>Malha Viva • Chuva em Niterói</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#092c39;--muted:#496470;--sea:#072434;--green:#056458;--mint:#71f6cf;--edge:#d5e3e3}
+body{margin:0;background:#edf4f3;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--edge);background:white;min-height:44px;border-radius:12px;padding:8px 13px;font-weight:600}
+button:hover{filter:brightness(.95)}
+:focus-visible{outline:3px solid #df8623;outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+header{background:var(--sea);color:white}
+.wrap,main{width:min(1140px,94%);margin:auto}
+.row,header .wrap,.tabs{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header .wrap{min-height:70px}
+.brand{font-size:22px;letter-spacing:-1px;font-weight:800;display:flex;align-items:center;gap:9px}
+.brand svg{width:30px;color:var(--mint)}
+.badge{color:var(--mint);font-size:11px;letter-spacing:1px;border:1px solid #377873;padding:3px 6px;border-radius:6px}
+#reload{background:#153949;color:white;border-color:#45606c;font-size:14px}
+main{padding:16px 0 36px}
+#official{border-radius:14px;background:#ffefd6;color:#623f10;padding:13px 16px;font-size:14px;margin-bottom:17px;border-left:5px solid #ce852a}
+#official strong{display:block;font-size:16px}
+#official a{color:inherit;font-weight:700}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,4vw,39px);letter-spacing:-1.2px;line-height:1.14}
+h2{font-size:21px;letter-spacing:-.5px}
+small,.note,footer{font-size:13px;color:var(--muted)}
+.title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.tabs{padding:4px;border:1px solid var(--edge);background:#dfeae9;border-radius:15px;gap:3px}
+.tabs button{background:transparent;border:0;font-size:14px;flex:1;white-space:nowrap}
+.tabs [aria-pressed=true]{background:white;box-shadow:0 1px 4px #05283318}
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:15px;align-items:start}
+.panel,.chart{border-radius:20px;background:white;border:1px solid var(--edge);overflow:hidden}
+.chart{background:var(--sea);color:white;position:relative;background-image:radial-gradient(#345061 1px,transparent 1px);background-size:22px 22px}
+.chart .row{padding:15px 17px 0}
+#stamp{font-size:13px;font-weight:700;color:var(--mint)}
+#archive{background:#ffda88;color:#442708;text-align:center;font-size:14px;padding:8px;font-weight:750}
+#plot{display:block;width:100%;touch-action:manipulation}
+#plot g[data-key]{cursor:pointer}
+#plot g:focus circle{stroke:white;stroke-width:5}
+.legend{display:flex;gap:8px 15px;flex-wrap:wrap;padding:8px 16px 16px;font-size:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.panel{padding:18px}
+select{min-width:0;width:100%;font-size:16px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted);font-weight:750}
+#fav{font-size:24px;padding:1px 11px;color:var(--green)}
+#amount{font-size:clamp(36px,5vw,56px);line-height:1.25;font-weight:800;letter-spacing:-2px;margin:12px 0 4px}
+#amount small{letter-spacing:0;font-size:20px}
+#when{color:var(--muted);font-size:14px}
+#all{display:flex;gap:7px;margin:17px 0}
+#all div{border:1px solid var(--edge);border-radius:10px;padding:9px;flex:1;font-size:12px;color:var(--muted)}
+#all b{display:block;font-size:15px;color:var(--ink)}
+.primary{background:var(--green);color:white;border:none}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;margin-top:12px}
+#notice{margin-top:8px;color:var(--green);font-size:14px}
+details{margin-top:14px;border-top:1px solid var(--edge);padding-top:12px}
+summary{font-weight:650;cursor:pointer;min-height:38px}
+details p{margin:8px 0;font-size:14px}
+#forecast{display:flex;flex-wrap:wrap;gap:8px}
+#forecast span{padding:9px;background:#e8f6f3;border-radius:10px;flex:1;text-align:center}
+#list{margin-top:16px}
+#stations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:7px;margin-top:13px}
+#stations button{font-weight:500;text-align:left;font-size:14px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+#stations b{white-space:nowrap}
+#stations [aria-pressed=true]{border-color:var(--green);background:#e2f7ed}
+footer{padding:16px 4px}
+footer a{color:var(--green)}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.tabs{width:100%}.title{gap:10px}header .wrap{min-height:60px}.brand{font-size:19px}.panel{padding:14px}main{padding-top:10px}#official{margin-bottom:12px;padding:10px 12px}.legend{gap:5px 10px}.chart .row{padding:11px 14px 0}#plot{max-height:52vh}.title{margin-bottom:10px}}
+@media(max-width:370px){.badge{display:none}.tabs button{padding:7px}.actions{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 17v11M15 9v15M25 4v12" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>Malha Viva <span class="badge">BETA</span></div><button id="reload">↻ Atualizar</button></div></header>
+<main>
+<div id="official" role="status"><strong id="stage">Consultando a Defesa Civil de Niterói…</strong><span id="stageInfo"></span> <a href="https://niteroi.rj.gov.br/" target="_blank" rel="noopener">Prefeitura de Niterói ↗</a></div>
+<div class="title"><div><h1>Chuva em Niterói</h1><p class="note">Acumulado por estação • Horário de Brasília</p></div>
+<div class="tabs" aria-label="Período de chuva"><button data-hour="1">1 hora</button><button data-hour="24">24 horas</button><button data-hour="96">96 horas</button></div></div>
+<div class="grid"><div>
+<div class="chart">
+<div id="archive" hidden>HISTÓRICO • 17/12/2026 • NÃO É TEMPO REAL</div>
+<div class="row"><span id="stamp"></span><span id="count"></span></div>
+<svg id="plot" viewBox="0 0 690 540" aria-label="Pluviômetros de Niterói. Também disponíveis na lista abaixo."><g id="land"></g><g id="points"></g></svg>
+<div class="legend"><span><i style="background:#71f6cf"></i>Chuva medida</span><span><i style="background:#bedcff"></i>Zero</span><span><i style="border:2px solid #9aabb9"></i>Sem leitura válida</span></div></div>
+<div class="row" style="margin-top:9px;flex-wrap:wrap"><span class="note" id="status" role="status"></span><button id="past">Ver histórico de 17/12</button></div>
+</div>
+<div class="panel" id="station">
+<label class="label" for="pick">Pluviômetro</label>
+<div class="row"><select id="pick"></select><button id="fav" aria-label="Favoritar estação">☆</button></div>
+<div id="amount" aria-live="polite"></div><p id="when"></p><div id="all"></div>
+<div class="actions"><button id="locate">Minha localização</button><button class="primary" id="share">Compartilhar</button></div>
+<p id="notice" role="status"></p>
+<details id="outlook"><summary>Previsão para as próximas horas</summary><div id="forecast"></div><p class="note">Modelo Open-Meteo • Chuva prevista por hora no ponto da estação. Pode divergir da medição.</p></details>
+<details><summary>Sobre estas leituras</summary><p>O mapa mostra estações, sem estimar chuva nas ruas entre elas. Zero indica que a estação não registrou chuva na janela. Um acumulado positivo não confirma chuva neste instante.</p><p>Até 20 min, leitura atualizada. Até 60 min, atrasada. Após 60 min ou sem horário válido, o valor fica fora da visualização atual. Os registros históricos são exibidos separadamente.</p><p>A localização só é usada neste aparelho para escolher a estação mais próxima. O favorito fica salvo neste navegador quando permitido. Ao abrir a previsão, a consulta envia as coordenadas públicas da estação ao Open-Meteo.</p></details>
+</div></div>
+<div class="panel" id="list"><div class="row"><h2>Estações</h2><button id="filter" aria-pressed="false">☆ Favoritas</button></div><div id="stations"></div></div>
+<footer>Prévia de Niterói • Medições e estágio municipal da Defesa Civil de Niterói. A consulta de estágio não abrange todos os alertas. Siga os avisos oficiais. Previsão via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. <a href="https://github.com/jvidal48/malha-viva/tree/data/history">Histórico do projeto</a>.</footer>
+</main>
+<script>
+'use strict'
+const STC={"Morro da Penha":[-22.8847,-43.126],"Travessa Beltrão":[-22.9029,-43.0867],"Santa Bárbara 2":[-22.8764,-43.0464],"Piratininga 2":[-22.9532,-43.0819],"Rio do Ouro":[-22.8914,-42.9972],"Várzea das Moças":[-22.9101,-42.9854],"São Francisco 1":[-22.9165,-43.0912],"Coronel Leôncio":[-22.8736,-43.0918],"Pé Pequeno":[-22.8966,-43.102],"Jurujuba":[-22.9334,-43.1148],"Igrejinha":[-22.907,-43.071],"Bonfim 1":[-22.8804,-43.0767],"Piratininga":[-22.935,-43.0706],"Boa Vista":[-22.8856,-43.1049],"Preventório":[-22.9342,-43.1003],"Morro do Estado":[-22.8996,-43.1185],"Morro do Bumba":[-22.8914,-43.0858],"Barreto 1":[-22.864,-43.0992],"Maceió":[-22.9136,-43.0724],"Maravista":[-22.9369,-43.0318],"Caramujo":[-22.8826,-43.0657],"Morro do Palácio":[-22.9056,-43.1261],"Cavalão":[-22.9123,-43.1024],"Engenho do Mato":[-22.9344,-43.0062],"Morro do Castro":[-22.873,-43.0689],"Bairro de Fátima":[-22.8941,-43.1095],"Sapê":[-22.8972,-43.0596],"Tenente Jardim":[-22.8639,-43.0813],"Maria Paula":[-22.882,-43.0314],"Itaipú":[-22.9618,-43.0327]}, rings="0~2fl,j9,-29,-10,-h,-17,-16,-w,-4n,-21,-2,-s,-1d,-14,-19,-l,-1d,5,-2q,-o,f,16,-p,1r,27,1y,1x,j,f,j,19,-1,o,q,1l,-c,e,i,2g,18,54,m,-f,-i|1~1th,g7,-3i,-16,-7,e,p,20,-q,1j,9,g,2h,l,x,1a,o,26,j,o,28,-17,y,-13,14,1,14,-13,3,-x,-q,-g,-1c,-25,-1d,-1g,e,-10,-8,-7,-26,-a,-16,1v|2~1ws,f6,-5,n,1d,1g,1c,25,q,g,-3,x,-14,13,2y,10,12,-5,y,-1a,e,-41,d,-c,-c,-g,-20,-m,-2,x,-15,-g,-u,i,-c,-a,b,-d,-6,-a,-13,-d,-h,-o,-1e,-8,-a,d|3~1z8,e5,-12,-1f,-e,-2k,-1a,-6,4,-a,-1f,-w,-15,-6,-3g,20,5,p,2t,10,-4,w,17,13,19,-1,2k,q,h,o,13,d,6,a,-b,d,c,a,u,-i,15,g,2,-x,-2l,-1a,-f,-l|4~1ll,dr,1d,-d,-8,-c,-1b,-1a,-2x,-1k,-j,-5,-h,g,-n,-n,-z,-7,-16,c,-o,-u,-y,1t,z,l,-c,w,b,w,u,p,1t,-6,1a,f,1j,-a,10,j,13,-t|5~1qo,an,4g,-2o,-1c,-1i,-k,-1g,-o,-e,-y,1l,-20,1i,1f,t,-d,m,0,1i|6~1e3,bl,-z,-l,y,-1t,o,u,1p,-a,13,s,2r,-2m,16,4,e,-21,u,4,-5,-e,a,-7,-2v,-7,-13,-f,-21,-24,-4,m,-1h,h,-5k,l,-x,-g,9,f,-j,f,s,i,-5,k,2l,11,-w,1e,-7,15,c,r,1j,1o,18,k,e,-v|7~1wr,56,-h,-e,-23,-b,-6,k,-s,8,l,1b,1b,16,-13,y,17,7,1d,v,-4,a,1a,6,e,2k,p,13,s,x,2l,1a,-27,-1y,p,-1r,-f,-16,2q,o,1d,-5,y,g,-3,-n,-r,-18,-1o,-12,-u,-18,-2j,-12,-13,-1b,-1n,-g|8~1u5,f4,i,-s,-17,-13,4,-w,-2t,-10,-5,-p,-q,j,-14,-1,-3j,-29,6,-w,-16,-4,-2a,26,3g,1p,1j,1m,2r,1n,1h,7,29,10,q,-14|9~1ru,21,h,-9,1t,8,-9,-r,-m,-i,e,-y,2q,-1r,-2w,j,1,-1h,-11,-5,-n,g,-5,14,-1n,9,-g,-g,-e,f,-c,-g,-r,-8,-n,-v,-1m,-j,4s,3x,i,j,-3,f,r,h|10~1mo,5i,18,-1e,-k,-s,-3,-18,-c,-7,-c,k,-f,-1,m,-s,k,5,4,-j,-l,-n,-m,v,-15,m,-3v,x,-g,-8,21,24,13,f,2r,6|11~1ps,b8,u,-k,2,-1j,d,-m,-47,-2c,-11,-7,-k,2x,3j,29,10,2|12~1gp,dw,-1t,6,-1,h,q,1o,1y,z,-2,-16,w,-x,-6,-t,-1i,-e|13~1n6,gh,t,-r,k,-19,-n,-o,-y,-f,-16,8,-1a,y,-10,-j,-1b,9,6,t,-g,b,y,1e,17,-k,-g,v,10,5,-3,e,t,8,1u,-1d|14~1nw,m7,-9,0,1,1q,z,c,-g,14,y,e,a,p,17,-o,17,j,o,-7,24,-21,-l,-x,-l,-5,-1x,q,-j,-r,-t,g,-m,-3,-p,-x,-z,-9|15~1qb,ne,o,-e,-m,-17,-1y,-2o,-1k,-l,-a,16,x,y,e,1j,z,9,o,w,s,2|16~1mv,ik,i,-1,y,-11,-14,-13,-1v,1f,-t,-8,3,-e,-10,-5,g,-v,-v,a,-e,1u,1x,q,y,-h,x,15,a,-16|17~1hx,fe,-g,m,2,16,-1w,-z,-w,6,1f,11,-c,a,-27,-a,2,b,p,3,-1a,1d,z,m,3,-k,16,3,8,-n,35,-8,i,-1x,-c,a,-y,-1e|18~1hq,kr,u,y,1e,-3,b,c,e,-t,a,1,t,18,-l,10,8,6,q,-4,19,o,k,-i,-e,-2y,-1u,-23,-y,h,-1x,-q,-p,s,a,1l,-o,2|19~1ib,ib,-2r,c,-a,o,-14,-4,-3,k,-u,s,17,j,24,-8,l,-d,19,8,-a,-1l,l,-p,-e,-4|20~1lm,qz,15,d,28,-f,g,-h,-9,-o,-z,-f,g,-14,-u,-d,-j,8,-17,-o,-1u,-4,-q,x,x,o,16,22|21~1bw,tz,-i,-p,-2n,-16,-z,1,-1,-i,-n,-g,-d,7,-u,-o,0,a,-h,-3,-e,1x,r,4,-b,b,g,1,-b,o,p,-e,-2,v,16,1i,x,-y,17,-l,2c,-f|22~1ri,nr,1x,-q,l,5,-6,-z,-1i,-2c,-2h,-n,4,-18,g,-4,2,-h,-p,-20,7,-e,-1f,-r,-l,1g,-s,p,14,13,-y,11,13,n,32,4l|23~1ck,tq,-8,-t,h,-h,-e,-y,-1k,-1j,-7,8,-1d,-b,-h,-f,0,e,-11,c,-p,10,n,g,1,i,z,-1,2n,16,i,p,o,-9|24~1h3,ow,6,-17,-18,-1,-1d,-w,-1w,5,-v,-i,-m,g,-1a,-3,-e,g,-t,-e,-u,5,2,1u,-w,1,n,1d,w,-8,5,-i,h,f,20,c,1i,28,1q,-f,n,h,1f,1,c,-7,-i,-k,r,-e,-b,-11,8,-1h|25~1l5,ne,l,-10,-r,-17,-c,-2,-e,t,-b,-c,-1d,3,-10,-18,-z,d,f,h,-y,-3,-1h,16,c,o,12,l,19,2,-3,h,15,a,18,-7,q,-x,w,2|26~191,kv,-1j,10,-1,x,q,9,n,-7,o,e,m,-h,18,4,3,-1n,-2e,-d|27~149,pu,m,-d,l,1g,h,3,0,-a,11,o,v,-17,-n,-1d,-i,0,4,-p,-t,-5,-b,q,-18,-3,0,k,-z,r,s,-4|28~1fo,sy,17,-k,-1p,4,-n,-h,-k,b,-e,-a,-19,v,9,t,33,-s|29~15z,m5,-1c,2,-a,17,g,e,3,p,s,9,b,-q,t,5,-4,p,1e,-1,-2,-1u,-21,-u|30~1d7,kd,-1j,f,-x,-6,-g,e,14,8,1,1d,m,-6,q,i,1w,-5,0,-j,r,-a,5,-g,o,-d,t,5,-m,-i,-2a,8,-y,-o|31~1gx,sc,x,-j,3j,-c,9,-i,-18,-25,-r,-l,-u,9,-1n,-c,0,11,-c,f,c,1s,-r,e,i,k|32~1d6,h6,b,-1j,x,b,i,-1w,-u,-p,-a,-w,-t,-e,-1o,d,-j,v,-15,-4,a,g,-8,1e,-y,8,-8,e,0,-9,-b,8,-8,-c,-n,7,1,-9,-17,-4,-10,9,h,m,p,-e,6t,1l|33~180,av,-5,-7,1,6,4,1|33~1au,da,h,-u,1n,-d,-20,-1v,-1,-h,-37,-1z,-24,-a,-9,a,z,26,n,-f,10,f,10,10,r,29,14,3|34~10n,px,20,-i,f,-i,-f,-h,i,6,-a,-g,1l,h,g,-6,-3f,-13,-f,e,-g,-7,-b,f,-1b,-e,-5,y,r,16,11,7|35~101,i5,-11,-j,-i,w,-e,3,1h,n,g,-13|36~101,i5,-g,13,-18,-i,6,1c,1t,r,17,-c,f,-o,-18,-m,5,-y,-u,-4|37~12u,d9,u,-2b,d,-5,f,x,d,-3,d,-e,-o,-o,8,-j,g,-f,q,e,8,-g,-r,-1t,-2l,-x,0,k,1a,k,3,o,-g,l,-1f,-j,-2e,-6,-1a,b,12,3,1m,11,-d,m,18,q,-a,8,9,f,-i,8,d,c,-d,f,18,d|38~1dq,io,o,-x,-p,-2,-8,-h,-1e,-j,a,2l,b,-9,l,b,-5,-c,m,-c|39~1ev,ej,-h,1f,-y,-a,-a,1i,2t,h,0,-g,-1a,-q,w,-a,-q,-1o|40~18p,kw,30,-5,1c,-b,12,-p,-p,-j,-q,-7,-b,9,-a,-2l,-1i,-5,-9,1o,-1a,4,-b,-k,-1e,1t,-s,-8,-9,8,1m,i,1,1f,q,-m|41~16d,ka,-3,-a,-10,4,-n,23,1g,-1,1f,m,-1,-x,-12,-x,-2,-o|42~17z,li,-1,-1f,-1f,-g,-4,1c,12,y,i,-f|43~16d,fl,-p,e,-1g,1y,-14,b,3,l,p,d,-8,i,g,g,1f,-6,x,c,-4,-p,9,-8,s,8,1r,-2e,-8,-f,g,-e,-2z,-t|44~10a,i3,l,6,-5,y,18,m,h,-o,12,b,5,c,c,-b,-t,-q,-4,-c,b,-a,-d,-a,-1l,7,-12,-k,-2,l|45~13o,k6,-6,-p,-13,-c,-b,l,1k,g|46~14j,ni,o,-3k,-13,6,-g,-g,0,i,-i,3,-16,-j,-h,r,-r,0,p,b,7,r,-a,b,-10,-4,1,16,-j,7,-7,s,m,5,b,-f,g,7,f,-e,3f,13,-d,-z|47~18r,hs,b,k,1a,-4,9,-1o,-1j,0,-b,18|48~1d5,-4d,m,-3,-k,-q,-11,-b,-l,c,1k,s|48~1is,-37,-2,-q,-1j,-i,8,v,1d,d|48~1lf,-20,4,-n,-m,-f,i,12|48~1si,4n,r,m,s,-8,6,-k,23,b,h,e,-e,-16,b,-a,-24,-r,-m,-12,-1n,-5,-j,a,-p,-i,3,-f,-i,-j,-4t,-3t,0,14,1n,1b,-7,x,-j,i,o,n,-4,l,-k,-7,-m,s,f,1,c,-k,c,7,3,18,k,s,-1d,1i,2,i,31,1m,20,-1i,w,-1l|49~11i,qn,1x,-h,-k,-e,-l,c,-h,-5,-b,o|49~z4,sh,a,-c,-f,-l,l,-3,4,-q,-1u,-m,-2,a,7,-a,a,7,6,l,-h,12,16,i|49~14d,ta,c,-3,-9,-k,q,-m,-f,-x,b,-d,-b,-g,4,-u,-1f,14,-28,g,1n,1h,1i,s|49~113,tm,-p,-s,-o,3,r,16,m,-h|49~13r,ut,-n,-1a,-22,j,z,v,1q,-4|49~142,wb,-2,-8,-d,4,f,4|50~11g,gn,-9,-5,6,9,3,-4|50~zv,gy,-3,1,2,1,1,-2|50~10c,hj,12,j,0,-u,-17,-3,-6,-c,9,-9,-j,-8,-3,h,c,9,-10,k,14,l,8,-o|51~17k,3e,0,1,2,1,-2,-2|51~17t,45,-1,-j,-x,-1,y,k|51~147,50,-7,-3,2,5,5,-2|51~13v,53,4,-5,-7,1,3,4|51~1bg,7g,6,-n,-24,-k,-m,-18,-1d,-q,-q,1,-1,d,-18,-5,-3,k,-10,1,w,e,-n,1e,-1y,-2,2c,x,o,-e,1h,7,3d,1w,f,-1u,f,-7", archive={"Morro da Penha":{"t":1797531300000,"values":[0.2,72.6,74.6]},"Travessa Beltrão":{"t":1797531300000,"values":[0,55.2,56.2]},"Santa Bárbara 2":{"t":1797531300000,"values":[0,71.6,78.2]},"Piratininga 2":{"t":1797531300000,"values":[0,74,74.8]},"Rio do Ouro":{"t":1797531300000,"values":[0,72,81.2]},"Várzea das Moças":{"t":1797531300000,"values":[0,71.6,73.6]},"São Francisco 1":{"t":1797531300000,"values":[0.2,11,11]},"Coronel Leôncio":{"t":1797531300000,"values":[0,65.2,70.2]},"Pé Pequeno":{"t":1797531300000,"values":[0.2,80.4,82]},"Jurujuba":{"t":1797531300000,"values":[0,77.2,81.2]},"Igrejinha":{"t":1797531300000,"values":[0,80.2,81.8]},"Bonfim 1":{"t":1797531300000,"values":[0,56.6,74.2]},"Piratininga":{"t":1797531300000,"values":[0,88.4,89.2]},"Boa Vista":{"t":1797531300000,"values":[0,71.4,72.6]},"Preventório":{"t":1797531300000,"values":[0,64.8,65.4]},"Morro do Bumba":{"t":1797531300000,"values":[0,56.8,60.4]},"Barreto 1":{"t":1797531300000,"values":[0,73.2,79.2]},"Maceió":{"t":1797531300000,"values":[0,27.8,28.8]},"Maravista":{"t":1797531300000,"values":[0,41.8,42.6]},"Caramujo":{"t":1797531300000,"values":[0,66.4,83.2]},"Morro do Palácio":{"t":1797531300000,"values":[0,55.4,56.8]},"Cavalão":{"t":1797531300000,"values":[0.2,66.6,67.4]},"Engenho do Mato":{"t":1797531000000,"values":[0,70,70.8]},"Morro do Castro":{"t":1797531300000,"values":[0,50.2,60.8]},"Bairro de Fátima":{"t":1797531300000,"values":[0.2,55.8,57]},"Sapê":{"t":1797531300000,"values":[0,59.6,67.4]},"Tenente Jardim":{"t":1797531300000,"values":[0,95.6,113]},"Maria Paula":{"t":1797531300000,"values":[0,75,86.2]},"Itaipú":{"t":1797531300000,"values":[0,99.4,100.6]}};
+const $=id=>document.getElementById(id),names=Object.keys(STC).sort((a,b)=>a.localeCompare(b,'pt-BR'))
+const hours=[1,24,96],zone='America/Sao_Paulo', dateFmt=new Intl.DateTimeFormat('pt-BR',{timeZone:zone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+const clock=t=>dateFmt.format(t), val=n=>Number.isFinite(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:2})+' mm':'—'
+const xy=([lat,lon])=>[345+(lon+43.0408)*3200,270-(lat+22.9217)*3470]
+const pressed=(el,state)=>el.setAttribute('aria-pressed',String(state))
+function numeric(x){
+ if(typeof x==='string' && /^\d+([.,]\d+)?$/.test(x.trim()))x=Number(x.replace(',','.'))
+ return Number.isFinite(x)&&x>=0?x:null
+}
+function br(s){
+ const m=/^(\d\d?)\/(\d\d?)\/(\d{4}) (\d\d?):(\d\d)/.exec(String(s).trim())
+ if(typeof s==='number'&&s>1e12)return s
+ if(!m)return NaN
+ const [d,mo,y,h,mi]=m.slice(1).map(Number)
+ const t=Date.UTC(y,mo-1,d,h,mi),date=new Date(t)
+ if(date.getUTCDate()!==d||date.getUTCMonth()!==mo-1||h>23||mi>59)return NaN
+ return t+10800000
+}
+function classify(t,now){
+ const age=now-t
+ return !Number.isFinite(age)||age<0||age>3600000?'indisponível':age>1200000?'atrasada':'atualizada'
+}
+function normalize(features){
+ const out={}
+ for(const {attributes:q} of features){
+  const k=String(q.tx_estacao).trim(),t=br(q.dt_data)
+  if(!Object.hasOwn(STC,k)||!Number.isFinite(t)||out[k]?.t>=t)continue
+  out[k]={t,values:hours.map(h=>numeric(q['fl_pp'+h+'h']))}
+ }
+ return out
+}
+let selected='Piratininga',hoursIdx=location.protocol==="file:"?1:0,live={},past=location.protocol==="file:",loading=false,onlyFav=false,failed=false,favs=new Set(),lastQuery=0,forecastId=0
+try{favs=new Set(JSON.parse(localStorage.getItem('mv-fav')||'[]').filter(n=>names.includes(n)));selected=[...favs][0]||selected}catch{}
+function item(k){
+ const a=past?archive[k]:live[k]
+ const state=past?'histórica':classify(a?.t,Date.now())
+ const values=a&&state!=='indisponível'?a.values:[null,null,null]
+ return {state,values,t:a?.t,v:values[hoursIdx]}
+}
+$('land').innerHTML=rings.split('|').map(r=>{
+ const z=r.split('~')[1].split(',');let x=0,y=0,p=[]
+ for(let i=0;i<z.length;i+=2){x+=parseInt(z[i],36);y+=parseInt(z[i+1],36);p.push(xy([-22.97+y/1e4,-43.26+x/1e4]).map(n=>n.toFixed(1)).join(','))}
+ return '<path d="M'+p.join(' ')+'Z" fill="#154858" stroke="#397989" stroke-width="1.3"/>'
+}).join('')
+for(const k of names)$('pick').add(new Option(k,k))
+function notice(t){$('notice').textContent=t}
+function choose(k){
+ selected=k;notice('');$('outlook').open=false;forecastId++;$('forecast').textContent='';render()
+}
+function render(){
+ const a=item(selected),isFav=favs.has(selected),period=hours[hoursIdx]
+ $('pick').value=selected
+ document.querySelectorAll('[data-hour]').forEach(el=>pressed(el,+el.dataset.hour===period))
+ $('archive').hidden=!past
+ $('outlook').hidden=past
+ $('past').textContent=past?'Voltar às medições':'Ver histórico de 17/12'
+ $('fav').textContent=isFav?'★':'☆';pressed($('fav'),isFav)
+ $('fav').setAttribute('aria-label',isFav?'Remover dos favoritos':'Favoritar estação')
+ $('amount').textContent=val(a.v)
+ $('when').textContent=(past?'Histórico • ':'')+(a.v==null?'Sem leitura válida em '+period+' h':'Em '+period+' h • '+clock(a.t)+' • '+a.state)
+ $('all').innerHTML=hours.map((h,i)=>'<div>'+h+' h<b>'+val(a.values[i])+'</b></div>').join('')
+ $('share').disabled=a.v==null
+ const ok=names.filter(k=>item(k).v!=null)
+ $('count').textContent=ok.length+'/'+names.length+' pontos'
+ $('stamp').textContent=(past?'Arquivo':loading?'Consultando…':'Medições')+' • '+period+' h'
+ $('status').textContent=past?'Recorte das 15h37 de 17/12/2026':loading?'Consultando estações…':failed?'Consulta falhou. Tente atualizar.':ok.length?'Consulta às '+clock(lastQuery).slice(-5)+' • '+ok.filter(k=>item(k).state==='atrasada').length+' atrasadas':'Sem leituras válidas nesta janela.'
+ const [sx,sy]=xy(STC[selected]),lx=Math.max(132,Math.min(558,sx)),ly=sy<93?sy+59:sy-59
+ $('points').innerHTML=[...names.filter(k=>k!==selected),selected].map(k=>{
+  const [x,y]=xy(STC[k]),v=item(k).v,c=v==null?'#092534':v?'#71f6cf':'#bedcff',s=k===selected
+  return '<g data-key="'+names.indexOf(k)+'" transform="translate('+x+' '+y+')"><title>'+k+' • '+val(v)+'</title><circle r="19" fill="transparent"/>'+(s?'<circle r="17" fill="none" stroke="#ffcf70" stroke-width="4"/>':'')+'<circle r="10" fill="'+c+'" stroke="'+(v==null?'#9aabb9':'#062534')+'" stroke-width="3"/></g>'
+ }).join('')+'<g pointer-events="none"><rect x="'+(lx-131)+'" y="'+(ly-22)+'" width="262" height="44" rx="12" fill="#ffdb91"/><text x="'+lx+'" y="'+(ly+7)+'" text-anchor="middle" font-size="18" font-weight="700" fill="#102a38">'+selected+'</text></g>'
+ pressed($('filter'),onlyFav)
+ const keys=names.filter(k=>!onlyFav||favs.has(k))
+ $('stations').innerHTML=keys.map(k=>'<button data-key="'+names.indexOf(k)+'" aria-pressed="'+(k===selected)+'"><span>'+(favs.has(k)?'★ ':'')+k+'</span><b>'+val(item(k).v)+'</b></button>').join('')||'Marque uma estação com a estrela para salvá-la aqui.'
+}
+async function get(url){
+ const c=new AbortController(),id=setTimeout(()=>c.abort(),9000)
+ try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(id)}
+}
+const base='https://services8.arcgis.com/TpaOLI1HCh5AcRQB/ArcGIS/rest/services/Grouplayer_SVIDA_SMDCG/FeatureServer/'
+function query(layer,fields,opts={}){
+ return get(base+layer+'/query?'+new URLSearchParams({where:'1=1',f:'json',outFields:fields,returnGeometry:'false',...opts}))
+}
+async function refresh(){
+ if(loading)return
+ loading=true;$('reload').disabled=true;render()
+ const stage=query(9,'tx_estagio,dt_data',{orderByFields:'dt_data DESC',resultRecordCount:'1'}).then(r=>{
+  const v=r.features[0].attributes
+  if(!v.tx_estagio)throw Error()
+  $('stage').textContent='Defesa Civil • Último estágio informado: '+v.tx_estagio
+  $('stageInfo').textContent='Registro: '+(v.dt_data||'sem horário')+' • Consulta: '+clock(Date.now())+'.'
+ }).catch(()=>{$('stage').textContent='Defesa Civil • Estágio indisponível';$('stageInfo').textContent='Confira os canais oficiais.'})
+ try{
+  const r=await query(15,'tx_estacao,dt_data,fl_pp1h,fl_pp24h,fl_pp96h')
+  live=normalize(r.features);lastQuery=Date.now();failed=false
+ }catch{failed=true;live={}}
+ await stage;loading=false;$('reload').disabled=false;render()
+}
+$('pick').onchange=e=>choose(e.target.value)
+$('points').onclick=$('stations').onclick=e=>{
+ const el=e.target.closest('[data-key]');if(!el)return
+ choose(names[+el.dataset.key])
+ if(e.currentTarget===$('stations')||innerWidth<801)$('station').scrollIntoView({block:'nearest'})
+}
+$('fav').onclick=()=>{
+ if(favs.has(selected))favs.delete(selected);else favs.add(selected)
+ try{localStorage.setItem('mv-fav',JSON.stringify([...favs]));notice(favs.has(selected)?'Favorito salvo.':'Favorito removido.')}catch{notice('Preferência disponível só nesta sessão.')}
+ render()
+}
+$('filter').onclick=()=>{onlyFav=!onlyFav;render()}
+$('reload').onclick=()=>{past=false;choose(selected);refresh()}
+$('past').onclick=()=>{past=!past;choose(selected);if(!past)refresh()}
+document.querySelectorAll('[data-hour]').forEach(el=>el.onclick=()=>{hoursIdx=hours.indexOf(+el.dataset.hour);notice('');render()})
+$('locate').onclick=()=>{
+ const fail=()=>notice('Localização indisponível. Escolha uma estação na lista.')
+ if(!navigator.geolocation)return fail()
+ navigator.geolocation.getCurrentPosition(({coords:q})=>{
+  const [k,d]=names.map(k=>[k,Math.hypot((STC[k][0]-q.latitude)*111.32,(STC[k][1]-q.longitude)*102.55)]).sort((a,b)=>a[1]-b[1])[0]
+  if(d>5)return notice('Nenhuma estação a até 5 km. Escolha uma na lista.')
+  choose(k);notice('Estação mais próxima a cerca de '+d.toFixed(1).replace('.',',')+' km.')
+ },fail,{timeout:9000})
+}
+$('share').onclick=async()=>{
+ const a=item(selected);if(a.v==null)return render()
+ const text='Malha Viva • Niterói • '+(past?'HISTÓRICO • ':'')+'Estação '+selected+' registrou '+val(a.v)+' em '+hours[hoursIdx]+' h até '+new Date(a.t).toLocaleString('pt-BR',{timeZone:zone})+' (Brasília). Fonte: Defesa Civil de Niterói. Não é um alerta.'
+ try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);notice('Texto copiado para compartilhar.')}}catch(e){if(e.name!=='AbortError')prompt('Copie para compartilhar',text)}
+}
+$('outlook').ontoggle=async()=>{
+ if(!$('outlook').open||past)return
+ const id=++forecastId,[latitude,longitude]=STC[selected],el=$('forecast')
+ el.textContent='Buscando previsão…'
+ try{
+  const r=await get('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude,longitude,hourly:'precipitation',forecast_hours:5,timezone:zone,timeformat:'unixtime'}))
+  if(id!==forecastId)return
+  const items=r.hourly.time.map((s,i)=>[s*1000,numeric(r.hourly.precipitation[i])]).filter(([t])=>t>Date.now()).slice(0,3)
+  if(!items.length)throw Error()
+  el.innerHTML=items.map(([t,v])=>'<span>'+clock(t).slice(-5)+'<br><b>'+val(v)+'</b></span>').join('')
+ }catch{if(id===forecastId)el.textContent='Previsão indisponível.'}
+}
+setInterval(()=>{if(!document.hidden&&!past&&!loading)render()},60000)
+setInterval(()=>{if(!document.hidden)refresh()},300000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(Date.now()-lastQuery>300000)refresh()}})
+refresh()
+</script></body></html>
