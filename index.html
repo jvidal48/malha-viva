@@ -120,7 +120,7 @@ body[data-mode=m] [data-mo]:not([data-mo~=m]),body[data-mode=e] [data-mo]:not([d
 
 
 <section aria-labelledby="hnc" data-pg="previsao" class="ncs">
-<h2 id="hnc">Chuva a caminho</h2>
+<h2 id="hnc">Chuva a caminho <span class="pill lg">experimental</span></h2>
 <p class="sub">Estimativa própria do Malha Viva: cruza os pluviômetros da Defesa Civil, vários modelos meteorológicos e o deslocamento do vento. O desenho do mapa é calculado por nós a partir dos dados; <b>não é imagem de radar</b>.</p>
 <div class="card nchead" id="ncHead"></div>
 <div class="card">
@@ -270,7 +270,7 @@ body[data-mode=m] [data-mo]:not([data-mo~=m]),body[data-mode=e] [data-mo]:not([d
 <div class="card"><span class="pill l0">Conectada</span><b>Open-Meteo, previsão</b><p>Previsão horária e diária de chuva, temperatura e rajadas, grade de cerca de 9 km. Resposta 200 e liberada para chamada do navegador (CORS).</p></div>
 <div class="card"><span class="pill l0">Conectada</span><b>Open-Meteo, histórico 2000–2026</b><p>9.836 dias de reanálise para a grade de Niterói. É modelo, não pluviômetro: serve de base e fica abaixo dos extremos locais.</p></div>
 <div class="card"><span class="pill l1">Parcial</span><b>INMET, estação A627 Niterói</b><p>Estação automática operante desde 12/07/2018, a cerca de 2 km do ponto, altitude 6 m. O cadastro responde, mas o endpoint de medições devolveu vazio (204) em todos os períodos testados.</p></div>
-<div class="card"><span class="pill l0">Conectada</span><b>Defesa Civil de Niterói, pluviômetros</b><p>Serviço ArcGIS da Prefeitura (o mesmo do Gêmeo Digital): 41 registros, 30 com leitura de hoje, com chuva agora, 1 h, 24 h e 96 h. Público, sem chave, liberado para o navegador. Não é documentado e não traz termos de uso. O histórico dessa fonte está praticamente vazio.</p></div>
+<div class="card"><span class="pill l0">Conectada</span><b>Defesa Civil de Niterói, pluviômetros</b><p>Serviço ArcGIS da Prefeitura (o mesmo do Gêmeo Digital): 41 registros, cerca de 30 com leitura em dia, com chuva acumulada em 1 h, 24 h e 96 h (o campo "agora" da fonte não é usado). O app mostra a idade de cada leitura e deixa fora das estimativas as de mais de 60 min. Público, sem chave, liberado para o navegador. Não é documentado e não traz termos de uso. O histórico dessa fonte está praticamente vazio.</p></div>
 <div class="card"><span class="pill l1">Exige cadastro</span><b>Cemaden, pluviômetros</b><p>A API existe (leituras de 10 em 10 min), mas pede login no PED e não responde ao navegador sem token. Caminho: cadastro gratuito no PED e coleta por um servidor, não pela página.</p></div>
 <div class="card"><span class="pill lg">Ainda não existe</span><b>Sensor comunitário próprio</b><p>É o ativo do negócio: pluviômetro de baixo custo em comunidade, calibrado contra a estação oficial. Entra no piloto, depois deste beta.</p></div>
 </div>
@@ -365,9 +365,16 @@ rows:[["Tenente Jardim",0,0,46.0],["Rio do Ouro",0,0,31.6],["Morro do Estado",0,
 stale:11};
 const GURL='https://services8.arcgis.com/TpaOLI1HCh5AcRQB/ArcGIS/rest/services/Grouplayer_SVIDA_SMDCG/FeatureServer';
 let G={...GSNAP,live:false};
+/* Idade dos dados, em minutos, configurável por fonte. Acima de 'atrasada' o dado é vencido: aparece na tabela, fora das estimativas atuais. Acima de 'max' é descartado. */
+const AGE_CFG={pluv:{atual:20,atrasada:60,max:360}};
+const has=v=>v!=null&&isFinite(v);
+const numOrNull=v=>v==null||v===''||!isFinite(Number(v))?null:Number(v);
+function ageCls(min,src){const c=AGE_CFG[src];if(min==null)return 'retrato';return min<=c.atual?'atual':min<=c.atrasada?'atrasada':min<=c.max?'vencida':'descartada';}
+const rowAge=r=>r[4]==null?null:Math.max(0,(Date.now()-r[4])/6e4);
+const ageTxt=m=>m==null?'retrato':m<1?'agora':m<60?'há '+Math.round(m)+' min':'há '+Math.floor(m/60)+' h '+String(Math.round(m%60)).padStart(2,'0')+' min';
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const $=id=>document.getElementById(id);
-const f1=x=>(Math.round(x*10)/10).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const f1=x=>x==null||!isFinite(x)?'—':(Math.round(x*10)/10).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
 const fd=d=>d.slice(8,10)+'/'+d.slice(5,7);
 const fdl=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
 const LV=['Normal','Atenção','Alto','Muito alto'];
@@ -489,10 +496,11 @@ async function tryLive(){
 function renderGauges(){
  $('gStage').innerHTML=`<span class="pill lg">Estágio da Defesa Civil</span><b class="mono">${G.stage||'—'}${velho(G.stageLive)}</b><span class="sub">Leitura de ${G.at}${G.live?' (buscada agora)':' (retrato)'}</span>`;
  $('gFcText').textContent=(G.fc||'')+velho(G.fcLive);
- const mx=Math.max(1,...G.rows.map(r=>r[3]));
- $('gTbl').innerHTML='<tr><th>Estação</th><th>1 h (mm)</th><th>24 h (mm)</th><th>96 h (mm)</th><th></th></tr>'+G.rows.map(r=>`<tr><td>${r[0]}</td><td class="mono">${f1(r[1])}</td><td class="mono">${f1(r[2])}</td><td class="mono">${f1(r[3])}</td><td><div class="gbar"><i style="width:${Math.round(r[3]/mx*100)}%"></i></div></td></tr>`).join('');
- const max24=Math.max(...G.rows.map(r=>r[2]));
- $('gNote').textContent=`${G.rows.length} estações com leitura recente; ${G.stale} registros sem leitura recente ou de teste foram deixados de fora. Maior acumulado em 24 h: ${f1(max24)} mm. Referência local: estudo da UFF com a rede de Niterói trata 41 mm em 24 h como limite crítico para a cidade.`;
+ const OLD=G.old||[],ALLR=G.rows.concat(OLD),mx=Math.max(1,...ALLR.map(r=>r[3]||0));
+ const tr=(r,v)=>`<tr${v?' style="opacity:.55"':''}><td>${r[0]}</td><td class="mono">${f1(r[1])}</td><td class="mono">${f1(r[2])}</td><td class="mono">${f1(r[3])}</td><td class="mono">${ageTxt(rowAge(r))}${v?' · vencida':ageCls(rowAge(r),'pluv')==='atrasada'?' · atrasada':''}</td><td><div class="gbar"><i style="width:${Math.round((r[3]||0)/mx*100)}%"></i></div></td></tr>`;
+ $('gTbl').innerHTML='<tr><th>Estação</th><th>1 h (mm)</th><th>24 h (mm)</th><th>96 h (mm)</th><th>Leitura</th><th></th></tr>'+G.rows.map(r=>tr(r,false)).join('')+OLD.map(r=>tr(r,true)).join('');
+ const v24=G.rows.map(r=>r[2]).filter(has),max24=v24.length?Math.max(...v24):null,nul=G.rows.filter(r=>!has(r[1])||!has(r[2])||!has(r[3])).length;
+ $('gNote').textContent=`${G.rows.length} estações em uso (leitura de até ${AGE_CFG.pluv.atrasada} min)${OLD.length?`; ${OLD.length} vencidas (mais de ${AGE_CFG.pluv.atrasada} min) aparecem esmaecidas e ficam fora das estimativas`:''}${nul?`; ${nul} com valor ausente (mostrado como —, fora dos cálculos)`:''}; ${G.stale} registros sem leitura há mais de 6 h ou de teste foram deixados de fora. Maior acumulado em 24 h: ${f1(max24)} mm. Referência local: estudo da UFF com a rede de Niterói trata 41 mm em 24 h como limite crítico para a cidade.`;
 }
 function parseBR(s){const m=/(\d+)\/(\d+)\/(\d+) (\d+):(\d+)/.exec(s||'');return m?new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]).getTime():0}
 async function tryGauges(){
@@ -500,11 +508,16 @@ async function tryGauges(){
   const qs=(p)=>String.fromCharCode(63)+new URLSearchParams(p).toString();
   const r=await getJson(GURL+'/15/query'+qs({f:'json',where:'1=1',outFields:'tx_estacao,dt_data,fl_pp1h,fl_pp24h,fl_pp96h',returnGeometry:'false'}),8000);
   const now=Date.now(); let all=r.features.map(f=>f.attributes);
-  const fresh=all.filter(a=>now-parseBR(a.dt_data)<6*3600e3&&!/teste/i.test(a.tx_estacao));
-  if(!fresh.length) throw new Error('sem leituras recentes');
-  fresh.sort((a,b)=>b.fl_pp96h-a.fl_pp96h);
-  const latest=fresh.reduce((m,a)=>parseBR(a.dt_data)>parseBR(m)?a.dt_data:m,fresh[0].dt_data);
-  const nG={at:limpa(latest),stage:G.stage,fc:G.fc,fc2:G.fc2,stageLive:false,fcLive:false,rows:fresh.map(a=>[limpa(a.tx_estacao),Number(a.fl_pp1h)||0,Number(a.fl_pp24h)||0,Number(a.fl_pp96h)||0]),stale:all.length-fresh.length,live:true};
+  const cls=a=>ageCls((now-parseBR(a.dt_data))/6e4,'pluv');
+  const keep=all.filter(a=>parseBR(a.dt_data)>0&&!/teste/i.test(a.tx_estacao));
+  const fresh=keep.filter(a=>/^(atual|atrasada)$/.test(cls(a))),old=keep.filter(a=>cls(a)==='vencida');
+  if(!fresh.length&&!old.length) throw new Error('sem leituras recentes');
+  const mk=a=>[limpa(a.tx_estacao),numOrNull(a.fl_pp1h),numOrNull(a.fl_pp24h),numOrNull(a.fl_pp96h),parseBR(a.dt_data)];
+  const by96=(a,b)=>(numOrNull(b.fl_pp96h)??-1)-(numOrNull(a.fl_pp96h)??-1);
+  fresh.sort(by96);old.sort(by96);
+  const src=fresh.length?fresh:old;
+  const latest=src.reduce((m,a)=>parseBR(a.dt_data)>parseBR(m)?a.dt_data:m,src[0].dt_data);
+  const nG={at:limpa(latest),stage:G.stage,fc:G.fc,fc2:G.fc2,stageLive:false,fcLive:false,rows:fresh.map(mk),old:old.map(mk),stale:all.length-fresh.length-old.length,live:true};
   try{const e=await getJson(GURL+'/9/query'+qs({f:'json',where:'1=1',outFields:'tx_estagio,dt_data',orderByFields:'dt_data DESC',resultRecordCount:'1'}),6000); const v=e.features[0]&&e.features[0].attributes.tx_estagio; if(v){nG.stage=limpa(v);nG.stageLive=true;}}catch(_){}
   try{const p=await getJson(GURL+'/11/query'+qs({f:'json',where:'1=1',outFields:'*',resultRecordCount:'1'}),6000); const A=p.features[0]&&p.features[0].attributes; if(A&&A.tx_hoje){nG.fc=limpa(A.tx_hoje);nG.fcLive=true;nG.fc2=String(A['tx_amanhã']||'').split(/pulalinha/i).map(x=>limpa(x.trim())).filter(Boolean);}}catch(_){}
   G=nG;
@@ -607,17 +620,17 @@ async function tryBwx(){
 
 function renderHero(){
  const h=$('hero');if(!h)return;
- const c=WX.cur,w=WCODE(c.code),H=WX.h,rows=G.rows,rn=rows.filter(r=>r[1]>0).length;
+ const c=WX.cur,w=WCODE(c.code),H=WX.h,rows=G.rows.filter(r=>has(r[1])),rn=rows.filter(r=>r[1]>0).length;
  let pk=0,pi=0;for(let i=0;i<Math.min(6,H.t.length);i++)if(H.pp[i]>pk){pk=H.pp[i];pi=i;}
  const dc=GSNAP.at.slice(0,5);
- const sub=G.live?(rn?`Está chovendo em ${rn} de ${rows.length} pontos da cidade.`:'Não está chovendo agora.'):`Chuva no retrato de ${G.at}: ${rn?rn+' de '+rows.length+' pontos':'nenhum ponto'}.`;
+ const sub=G.live?(rn?`${rn} de ${rows.length} pluviômetros registraram chuva na última hora.`:`Nenhum dos ${rows.length} pluviômetros registrou chuva na última hora.`):`Chuva no retrato de ${G.at}: ${rn?rn+' de '+rows.length+' pontos':'nenhum ponto'}.`;
  const nx=pk>=30?` Chance de chuva de ${pk}% por volta das ${H.t[pi]}h${WX.live?'':' de '+dc}.`:WX.live?' Sem previsão de chuva nas próximas 6 horas.':' O modelo salvo não indicava chuva nas 6 horas seguintes.';
  h.innerHTML=`<div class="big" aria-hidden="true">${w[0]}</div><div>${WX.live?'':`<p class="sub" style="margin:0"><b>Retrato salvo de ${dc} às ${WX.at}, não é o tempo de agora.</b></p>`}<div class="tt">${nb(c.t)}°</div><p><b>${w[1]}</b>, sensação ${nb(c.s)}° · umidade ${nb(c.u)}%</p><p>${sub}${nx}</p></div>`;
  const g=Math.round(c.g),vc=g>=40?'hi':g>=30?'att':'ok',vt=g>=40?'Rajadas fortes':g>=30?'Atenção ao vento':'Vento tranquilo';
  const rc=!G.live?'':rn?(rows.some(r=>r[1]>=5)?'hi':'att'):'ok';
  const st=String(G.stage||'').toUpperCase(),ac=/NORMAL/.test(st)?'ok':/VIGIL/.test(st)?'att':'hi';
  const nxt=!ALIVE?'INMET sem conexão ao vivo':ALERTS.some(a=>a.today)?'Aviso do INMET ativo hoje':ALERTS.length?`Próximo aviso do INMET: ${ALERTS[0].di}`:'Sem aviso do INMET';
- $('tri').innerHTML=`<button class="tc ${rc}" data-go="mapa"><span class="ic">🌧️</span><b>${G.live?(rn?'Chovendo agora':'Sem chuva agora'):(rn?'Chovia no retrato':'Sem chuva no retrato')}</b><small>${rn?rn+' de '+rows.length+' pluviômetros':'nenhum dos '+rows.length+' pluviômetros'}${G.live?'':' · '+G.at} · ver mapa</small></button>
+ $('tri').innerHTML=`<button class="tc ${rc}" data-go="mapa"><span class="ic">🌧️</span><b>${G.live?(rn?'Chuva na última hora':'Sem chuva na última hora'):(rn?'Chovia no retrato':'Sem chuva no retrato')}</b><small>${rn?rn+' de '+rows.length+' pluviômetros':'nenhum dos '+rows.length+' pluviômetros'}${G.live?'':' · '+G.at} · ver mapa</small></button>
 <button class="tc ${WX.live?vc:''}" data-go="vento"><span class="ic">💨</span><b>${vt}</b><small>rajadas de ${g} km/h ${WX.live?'agora':'no retrato de '+dc} · ver previsão</small></button>
 <button class="tc ${G.stageLive?ac:''}" data-go="alertas"><span class="ic">⚠️</span><b>Defesa Civil: ${G.stage||'—'}${velho(G.stageLive)}</b><small>${nxt} · ver alertas</small></button>`;
 }
@@ -632,10 +645,10 @@ function showPg(p,noHash){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();showPg(b.getAttribute('data-go'));}});
 
 function renderNow(){
- const rows=G.rows,rn=rows.filter(r=>r[1]>0);
+ const rows=G.rows.filter(r=>has(r[1])),rn=rows.filter(r=>r[1]>0);
  const el=$('nowRain');
- if(rn.length){rn.sort((a,b)=>b[1]-a[1]);el.className='nrain wet';el.innerHTML=`<b>${G.live?'Chovendo agora':'No retrato de '+G.at+', chovia'} em ${rn.length} de ${rows.length} estações.</b> Mais forte: ${rn.slice(0,3).map(r=>r[0]+' ('+f1(r[1])+' mm na última hora)').join(', ')}.`;}
- else{el.className='nrain dry';el.innerHTML=`<b>${G.live?'Sem chuva agora':'No retrato de '+G.at+', sem chuva'} em nenhuma das ${rows.length} estações</b> (nada medido na última hora).`;}
+ if(rn.length){rn.sort((a,b)=>b[1]-a[1]);el.className='nrain wet';el.innerHTML=`<b>${G.live?'Chuva registrada na última hora':'No retrato de '+G.at+', chuva na hora anterior'} em ${rn.length} de ${rows.length} estações.</b> Mais forte: ${rn.slice(0,3).map(r=>r[0]+' ('+f1(r[1])+' mm na última hora)').join(', ')}.`;}
+ else{el.className='nrain dry';el.innerHTML=`<b>${G.live?'Nenhuma chuva registrada na última hora':'No retrato de '+G.at+', sem chuva na hora anterior'} nas ${rows.length} estações.</b>`;}
  $('nowStage').innerHTML=`<span class="pill lg">Estágio da Defesa Civil</span> <b class="mono">${G.stage||'—'}${velho(G.stageLive)}</b>`;
  const c=WX.cur,w=WCODE(c.code),H=WX.h,n6=Math.min(6,H.t.length);
  let pk=0,pi=0;for(let i=0;i<n6;i++)if(H.pp[i]>pk){pk=H.pp[i];pi=i;}
@@ -730,8 +743,8 @@ function zoomTo(name){const s=STC[name];if(!s)return;const g=mapGeo(),[x,y]=g.px
 function pick(st){MS.sel=st;renderMap();}
 function renderMap(){
  metPrep();const pr=document.querySelector('input[name=mv]');if(pr)pr.closest('.seg').style.display=MS.met==='rain'?'':'none';
- const g=mapGeo(),rows={};G.rows.forEach(r=>rows[r[0]]=r);
  const ix=MS.l?MIDX[MS.per]:1,L=MS.l;
+ const g=mapGeo(),rows={};G.rows.forEach(r=>{if(has(r[ix]))rows[r[0]]=r;});
  const rev={};Object.keys(POLY_OF).forEach(k=>rev[POLY_OF[k]]=k);
  const w=wsel(),rot=(w.dir+180)%360;
  let s=`<svg id="mSvg" style="--z:${(MS.vb[2]/g.W).toFixed(3)}" viewBox="${MS.vb.map(n=>+n.toFixed(1)).join(' ')}" role="img" aria-label="Mapa de Niterói com a chuva acumulada por zona de pluviômetro">
@@ -741,7 +754,7 @@ function renderMap(){
   const st=rev[p.name]||p.name,r=rows[st];
   if(r){const c=mapCls(r[ix]),dim=MS.hc!=null&&MS.hc!==c;
    s+=`<path d="${p.d}" fill="${L.rain&&MS.met==='rain'?MCOL[c]:'var(--card)'}" stroke="${L.rain&&MS.met==='rain'?'var(--card)':'var(--line)'}" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity="${dim&&MS.met==='rain'?.22:1}" class="mz${MS.sel===st?' sel':''}" data-st="${st}" tabindex="0" role="button" aria-label="${st}: ${f1(r[ix])} mm ${MLAB[MS.per]}"/>`;
-  }else if(L.stale) s+=`<path d="${p.d}" fill="url(#hat)" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke" data-tip="${p.name}: sem leitura recente (estação parada ou de teste)"/>`;
+  }else if(L.stale) s+=`<path d="${p.d}" fill="url(#hat)" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke" data-tip="${p.name}: sem leitura recente ou sem valor neste período"/>`;
  });
  if(MS.met!=='rain') g.bairros.forEach((B,i)=>{const v=bwx(i);if(!v)return;s+=`<path d="${B.d}" fill="${MET[MS.met].col[metCls(MS.met,metVal(MS.met,v))]}" fill-opacity=".92" stroke="none" pointer-events="none"/>`;});
  if(L.lim) s+=`<path d="${g.bairD}" fill="none" stroke="#2f3e48" stroke-opacity=".5" stroke-width=".9" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
@@ -795,26 +808,26 @@ ${row('Sirene mais próxima',`<span class="mono">${f1(B.dSir)}</span> km do cent
  const pg=g.polys.find(q=>q.name===polyOf(r[0]));
  const mx=[0,1,2,3].map(i=>i?Math.max(1,...G.rows.map(x=>x[i])):0);
  const rank=i=>{const v=r[i];return v>0?(G.rows.filter(x=>x[i]>v).length+1)+'º':'—';};
- const avg=i=>G.rows.reduce((s,x)=>s+x[i],0)/n;
+ const avg=i=>{const v=G.rows.map(x=>x[i]).filter(has);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null;};
  const bar=(lab,i)=>`<div class="cb"><span>${lab}</span><div class="gbar"><i style="width:${Math.max(r[i]>0?3:0,Math.round(r[i]/mx[i]*100))}%"></i></div><b class="mono">${f1(r[i])} mm</b></div>`;
- const st=r[1]>0?'<span class="pill l1">chovendo agora</span>':(r[2]>0?'<span class="pill l0">sem chuva na última hora</span>':'<span class="pill lg">sem chuva em 24 h</span>');
+ const st=!has(r[1])?'<span class="pill lg">sem leitura de 1 h</span>':r[1]>0?'<span class="pill l1">chuva na última hora</span>':(r[2]>0?'<span class="pill l0">sem chuva na última hora</span>':'<span class="pill lg">sem chuva em 24 h</span>');
  const e0=Math.max(0,r[3]-r[2]),e1=Math.max(0,r[2]-r[1]),e2=r[1],et=Math.max(.1,e0+e1+e2),seg=(v,c,l)=>`<div style="flex:${Math.max(v/et,.02)};background:${c};height:14px" title="${l}: ${f1(v)} mm"></div>`;
- const evo=`<p style="margin:10px 0 4px;font-weight:600;font-size:.86rem">Como a chuva evoluiu (acumulado da estação)</p><div style="display:flex;gap:2px;border-radius:4px;overflow:hidden">${seg(e0,'#b7cbe0','1 a 4 dias atrás')}${seg(e1,'#5f93c4','há 1 a 24 h')}${seg(e2,'#1f5f9e','última hora')}</div><p class="sub" style="margin:4px 0 0">Há 1 a 4 dias: <span class="mono">${f1(e0)}</span> mm · há 1 a 24 h: <span class="mono">${f1(e1)}</span> mm · última hora: <span class="mono">${f1(e2)}</span> mm. Calculado pela diferença entre os acumulados; a fonte não guarda a curva hora a hora.</p>`;
+ const evo=!(has(r[1])&&has(r[2])&&has(r[3]))?'<p class="sub" style="margin:10px 0 0">Evolução indisponível: a estação não informou todos os acumulados.</p>':`<p style="margin:10px 0 4px;font-weight:600;font-size:.86rem">Como a chuva evoluiu (acumulado da estação)</p><div style="display:flex;gap:2px;border-radius:4px;overflow:hidden">${seg(e0,'#b7cbe0','1 a 4 dias atrás')}${seg(e1,'#5f93c4','há 1 a 24 h')}${seg(e2,'#1f5f9e','última hora')}</div><p class="sub" style="margin:4px 0 0">Há 1 a 4 dias: <span class="mono">${f1(e0)}</span> mm · há 1 a 24 h: <span class="mono">${f1(e1)}</span> mm · última hora: <span class="mono">${f1(e2)}</span> mm. Calculado pela diferença entre os acumulados; a fonte não guarda a curva hora a hora.</p>`;
  html+=`<h3>${B?'Chuva medida na estação':'Perfil da zona'}</h3><p style="margin:0 0 6px"><b>${r[0]}</b> ${st}</p>${bar('1 h',1)}${bar('24 h',2)}${bar('96 h',3)}${evo}
 <table class="prof">${row('Posição entre as '+n+' estações',`1 h: <span class="mono">${rank(1)}</span> · 24 h: <span class="mono">${rank(2)}</span> · 96 h: <span class="mono">${rank(3)}</span>`)}
 ${row('Média das estações',`24 h: <span class="mono">${f1(avg(2))}</span> · 96 h: <span class="mono">${f1(avg(3))}</span> mm`)}
 ${row('Referência crítica (UFF)',`<span class="mono">${f1(r[2]/41*100)}%</span> de 41 mm em 24 h`)}
 ${pg?row('Área da zona da estação',`<span class="mono">${f1(pg.area)}</span> km²`):''}
-${row('Última leitura',`<span class="mono">${G.at}</span>`)}</table>
+${row('Última leitura',`<span class="mono">${r[4]?new Date(r[4]).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' ('+ageTxt(rowAge(r))+')':G.at}</span>`)}</table>
 <p class="sub" style="margin:6px 0 0">${B?'A chuva é a da estação cuja zona cobre o ponto escolhido; um bairro pode ter mais de uma zona. ':''}A zona é a área de influência do pluviômetro, não o limite do bairro. A fonte não publica histórico por estação, então só aparece a leitura atual.</p>`;
  $('mCard').innerHTML=html;
 }
 function renderRank(){
- const ix=MIDX[MS.per],rr=G.rows.slice().sort((a,b)=>b[ix]-a[ix]).slice(0,8),mx=rr[0]?rr[0][ix]:0;
+ const ix=MIDX[MS.per],rr=G.rows.filter(r=>has(r[ix])).sort((a,b)=>b[ix]-a[ix]).slice(0,8),mx=rr[0]?rr[0][ix]:0;
  $('mRank').innerHTML=`<h3>Maiores acumulados em ${MSHORT[MS.per]}</h3>`+(mx>0?'<ol class="rk">'+rr.map(r=>`<li><button type="button" data-st="${r[0]}"><span>${r[0]}</span><div class="gbar"><i style="width:${Math.round(r[ix]/mx*100)}%"></i></div><b class="mono">${f1(r[ix])}</b></button></li>`).join('')+'</ol>':'<p class="sub" style="margin:4px 0 0">Nenhuma estação registrou chuva neste período.</p>');
 }
 function renderWind(rows,ix){
- const rr=G.rows,wet=rr.filter(r=>r[ix]>0).length,top=rr.reduce((m,r)=>r[ix]>m[ix]?r:m,rr[0]);
+ const rr=G.rows.filter(r=>has(r[ix])),wet=rr.filter(r=>r[ix]>0).length,top=rr.reduce((m,r)=>r[ix]>m[ix]?r:m,rr[0]);
  $('mSum').textContent=wet===0?`Nenhum dos ${rr.length} pluviômetros com leitura registrou chuva ${MLAB[MS.per]} (leitura de ${G.at}).`:`${wet} de ${rr.length} pluviômetros registraram chuva ${MLAB[MS.per]}; o maior acumulado foi em ${top[0]}: ${f1(top[ix])} mm (leitura de ${G.at}).`;
  const w=wsel(),h=WIND.h;
  const hs=$('mHour');hs.max=h.t.length-1;hs.value=w.i;
@@ -851,7 +864,7 @@ function initMap(){
   if(hi)hi.setAttribute('d',B&&MS.l.lim?B.d:'');
   const z=e.target.closest&&e.target.closest('.mz,[data-tip]');
   let html='';
-  if(z&&z.classList.contains('mz')){const r=G.rows.find(x=>x[0]===z.getAttribute('data-st'));html=(B?`<b>${B.name}</b> <span style="color:var(--mute)">· ${B.reg}</span><br>`:'')+(r?`Estação ${r[0]}<br>1 h: <span class="mono">${f1(r[1])}</span> · 24 h: <span class="mono">${f1(r[2])}</span> · 96 h: <span class="mono">${f1(r[3])}</span> mm`:'');}
+  if(z&&z.classList.contains('mz')){const r=G.rows.find(x=>x[0]===z.getAttribute('data-st'));html=(B?`<b>${B.name}</b> <span style="color:var(--mute)">· ${B.reg}</span><br>`:'')+(r?`Estação ${r[0]}<br>1 h: <span class="mono">${f1(r[1])}</span> · 24 h: <span class="mono">${f1(r[2])}</span> · 96 h: <span class="mono">${f1(r[3])}</span> mm<br>Leitura ${ageTxt(rowAge(r))}`:'');}
   else if(z) html=z.getAttribute('data-tip');
   else if(B){html=`<b>${B.name}</b> <span style="color:var(--mute)">· ${B.reg}</span>`;const v=bwx(bi);if(v&&MS.met!=='rain')html+=`<br>${v.t} °C · ${v.u}% · rajada ${v.g} km/h`;}
   if(!html){tip.hidden=true;return;}
@@ -887,17 +900,17 @@ function renderReport(){
   const z=zoneOfB(bi),r=rows.find(x=>x[0]===z);
   html+=`<h4>Chuva medida (Defesa Civil)</h4>`;
   if(r){
-   const rk=i=>r[i]>0?(rows.filter(x=>x[i]>r[i]).length+1)+'º de '+n:'sem chuva';
-   html+=`<table>${th('Estação usada',r[0]+' (zona que cobre o centro do bairro)')}${th('Última hora',f1(r[1])+' mm · '+rk(1))}${th('Últimas 24 h',f1(r[2])+' mm · '+rk(2))}${th('Últimos 4 dias (96 h)',f1(r[3])+' mm · '+rk(3))}${th('Referência crítica (UFF)',f1(r[2]/41*100)+'% de 41 mm em 24 h')}</table>`;
-   tx+=`CHUVA MEDIDA (Defesa Civil)\nEstação: ${r[0]}\n1 h: ${f1(r[1])} mm | 24 h: ${f1(r[2])} mm | 96 h: ${f1(r[3])} mm\nReferência crítica UFF: ${f1(r[2]/41*100)}% de 41 mm em 24 h\n\n`;
+   const rk=i=>!has(r[i])?'sem leitura':r[i]>0?(rows.filter(x=>x[i]>r[i]).length+1)+'º de '+n:'sem chuva';
+   html+=`<table>${th('Estação usada',r[0]+' (zona que cobre o centro do bairro)')}${th('Última hora',f1(r[1])+' mm · '+rk(1))}${th('Últimas 24 h',f1(r[2])+' mm · '+rk(2))}${th('Últimos 4 dias (96 h)',f1(r[3])+' mm · '+rk(3))}${th('Referência crítica (UFF)',has(r[2])?f1(r[2]/41*100)+'% de 41 mm em 24 h':'—')}</table>`;
+   tx+=`CHUVA MEDIDA (Defesa Civil)\nEstação: ${r[0]}\n1 h: ${f1(r[1])} mm | 24 h: ${f1(r[2])} mm | 96 h: ${f1(r[3])} mm\nReferência crítica UFF: ${has(r[2])?f1(r[2]/41*100)+'%':'—'} de 41 mm em 24 h\n\n`;
   }else{html+='<p>Sem pluviômetro com leitura recente cobrindo este bairro.</p>';tx+='CHUVA MEDIDA\nSem pluviômetro com leitura recente cobrindo este bairro.\n\n';}
   const v=bwx(bi);
   if(v){html+=`<h4>Tempo no bairro (modelo, não medido)</h4><table>${th('Temperatura',v.t+' °C (sensação '+v.s+' °C)')}${th('Vento',v.w+' km/h de '+dirName(v.d)+', rajadas de '+v.g+' km/h')}</table>`;tx+=`TEMPO NO BAIRRO (modelo)\nTemperatura ${v.t} °C | vento ${v.w} km/h, rajadas ${v.g} km/h\n\n`;}
  }else{
   const wet=rows.filter(x=>x[1]>0).length,w24=rows.filter(x=>x[2]>0).length;
-  const mx=i=>rows.reduce((m,x)=>x[i]>m[i]?x:m,rows[0]);
-  const a1=mx(1),a2=mx(2),a3=mx(3),avg=i=>rows.reduce((t,x)=>t+x[i],0)/n;
-  html+=`<h4>Chuva medida (Defesa Civil)</h4><table>${th('Estações com chuva agora',wet+' de '+n)}${th('Estações com chuva em 24 h',w24+' de '+n)}${th('Maior em 1 h',f1(a1[1])+' mm · '+a1[0])}${th('Maior em 24 h',f1(a2[2])+' mm · '+a2[0]+' ('+f1(a2[2]/41*100)+'% de 41 mm, ref. UFF)')}${th('Maior em 96 h',f1(a3[3])+' mm · '+a3[0])}${th('Média das estações',`24 h: ${f1(avg(2))} mm · 96 h: ${f1(avg(3))} mm`)}</table>`;
+  const mx=i=>rows.filter(x=>has(x[i])).reduce((m,x)=>x[i]>m[i]?x:m,['—',null,null,null]);
+  const a1=mx(1),a2=mx(2),a3=mx(3),avg=i=>{const v=rows.map(x=>x[i]).filter(has);return v.length?v.reduce((t,x)=>t+x,0)/v.length:null;};
+  html+=`<h4>Chuva medida (Defesa Civil)</h4><table>${th('Estações com chuva na última hora',wet+' de '+rows.filter(x=>has(x[1])).length)}${th('Estações com chuva em 24 h',w24+' de '+n)}${th('Maior em 1 h',f1(a1[1])+' mm · '+a1[0])}${th('Maior em 24 h',f1(a2[2])+' mm · '+a2[0]+(has(a2[2])?' ('+f1(a2[2]/41*100)+'% de 41 mm, ref. UFF)':''))}${th('Maior em 96 h',f1(a3[3])+' mm · '+a3[0])}${th('Média das estações',`24 h: ${f1(avg(2))} mm · 96 h: ${f1(avg(3))} mm`)}</table>`;
   tx+=`CHUVA MEDIDA (Defesa Civil)\nEstações com chuva agora: ${wet} de ${n}; em 24 h: ${w24} de ${n}\nMaior em 1 h: ${f1(a1[1])} mm (${a1[0]})\nMaior em 24 h: ${f1(a2[2])} mm (${a2[0]}), ${f1(a2[2]/41*100)}% de 41 mm (ref. UFF)\nMaior em 96 h: ${f1(a3[3])} mm (${a3[0]})\nMédia das estações: 24 h ${f1(avg(2))} mm | 96 h ${f1(avg(3))} mm\n\n`;
  }
  if(B&&NC.eta&&NC.eta.length){const e=NC.eta.find(x=>x.i===bi);if(e){const c=confOf(e),t2=etaText(e);html+=`<h4>Previsão de chegada (estimativa Malha Viva)</h4><p style="margin:0">${t2} Confiança ${c.l}. Estimativa a partir do deslocamento do vento e dos pluviômetros; não é medição.</p>`;tx+='PREVISÃO DE CHEGADA (estimativa Malha Viva)\n'+t2+' Confiança '+c.l+'. Estimativa a partir do deslocamento do vento e dos pluviômetros; não é medição.\n\n';}}
@@ -946,7 +959,7 @@ function steerVec(){
  const r=(dir+180)*Math.PI/180;
  return{spd,dir,src,e:Math.sin(r)*spd,n:Math.cos(r)*spd};
 }
-function stationPts(){return G.rows.filter(r=>STC[r[0]]).map(r=>({lat:STC[r[0]][0],lon:STC[r[0]][1],v:+r[1]||0,n:r[0]}));}
+function stationPts(){return G.rows.filter(r=>STC[r[0]]&&has(r[1])).map(r=>({lat:STC[r[0]][0],lon:STC[r[0]][1],v:r[1],n:r[0]}));}
 function idw(pts,lon,lat){
  let sw=0,sv=0,dm=1e9;
  for(const q of pts){const d=Math.hypot((lon-q.lon)*KX*111.32,(lat-q.lat)*111.32);if(d<dm)dm=d;if(d<0.3)return{v:q.v,d};const w=1/(d*d*d);sw+=w;sv+=w*q.v;}
@@ -978,7 +991,7 @@ function confOf(e){
  return{s:sc,l:sc>=0.75?'alta':sc>=0.5?'média':'baixa'};
 }
 function etaText(e){
- if(e.state==='now')return 'Chuva em andamento no bairro (cerca de '+f1(e.v)+' mm/h pela estimativa).';
+ if(e.state==='now')return 'Chuva registrada na última hora perto do bairro (cerca de '+f1(e.v)+' mm em 1 h, estimativa). Isso não confirma que esteja chovendo neste momento.';
  if(e.state==='coming')return 'Chuva pode chegar em cerca de '+e.eta+' min.';
  return 'Sem sinal de chuva a caminho nas próximas 2 h nos pluviômetros.';
 }
@@ -1024,13 +1037,13 @@ function renderNcHead(){
   let sent=etaText(e);
   if(e.state==='none'&&mv&&mv.wet>=2)sent+=' Mas '+mv.wet+' de '+mv.n+' modelos indicam chuva nas próximas horas: fique atento.';
   h='<label for="ncB" style="font-weight:600;font-size:.88rem">Seu bairro</label> <select id="ncB" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)">'+g.bairros.map((b,i)=>'<option value="'+i+'"'+(i===NC.bi?' selected':'')+'>'+b.name+'</option>').join('')+'</select>'
-   +'<p class="big">'+g.bairros[NC.bi].name+': '+sent+'</p><p class="sub" style="margin:0">Confiança da estimativa: <b>'+c.l+'</b>. Deslocamento estimado de '+dirName(sv.dir)+' a '+f1(sv.spd)+' km/h.</p>'
+   +'<p class="big">'+g.bairros[NC.bi].name+': '+sent+'</p><p class="sub" style="margin:0">Estimativa experimental. Confiança: <b>'+c.l+'</b>. Deslocamento estimado de '+dirName(sv.dir)+' a '+f1(sv.spd)+' km/h.</p>'
    +'<ul class="tips"><li>Evite atravessar ruas alagadas e áreas de encosta durante chuva forte.</li><li>Em caso de risco, siga as orientações da Defesa Civil (telefone 199).</li></ul>'+stale;
  }else if(MODE==='e'){
-  h='<p class="big">'+sg.now.length+' bairro(s) com chuva agora · '+sg.com.filter(x=>x.eta<=60).length+' com chegada estimada em até 60 min</p><p class="sub" style="margin:0">Use a aba <b>Relatório</b> para gerar o texto por bairro, com fonte, hora e limitações. O quadro de acerto abaixo mostra quanto a estimativa se confirmou neste navegador.</p>'+stale;
+  h='<p class="big">'+sg.now.length+' bairro(s) com chuva na última hora · '+sg.com.filter(x=>x.eta<=60).length+' com chegada estimada em até 60 min</p><p class="sub" style="margin:0">Use a aba <b>Relatório</b> para gerar o texto por bairro, com fonte, hora e limitações. O quadro de acerto abaixo mostra quanto a estimativa se confirmou neste navegador.</p>'+stale;
  }else{
   const top=sg.com.slice(0,5).map(x=>'<li><b>'+x.name+'</b>: chegada em cerca de '+x.eta+' min (confiança '+confOf(x).l+')</li>').join('');
-  h='<p class="big">'+sg.now.length+' bairro(s) com chuva agora · '+sg.com.length+' com chuva a caminho em até 2 h</p>'+(top?'<ol style="margin:0;padding-left:20px">'+top+'</ol>':'<p class="sub" style="margin:0">Nenhum bairro com chegada estimada nas próximas 2 h.</p>')+stale;
+  h='<p class="big">'+sg.now.length+' bairro(s) com chuva na última hora · '+sg.com.length+' com chuva a caminho em até 2 h</p>'+(top?'<ol style="margin:0;padding-left:20px">'+top+'</ol>':'<p class="sub" style="margin:0">Nenhum bairro com chegada estimada nas próximas 2 h.</p>')+stale;
  }
  el.innerHTML=h;
  const s=$('ncB');if(s)s.addEventListener('change',()=>{NC.bi=+s.value;try{localStorage.setItem('mv_bairro',NC.bi);}catch(e){}renderNC();});
@@ -1038,9 +1051,9 @@ function renderNcHead(){
 function renderNcTable(){
  const el=$('ncTab'),g=mapGeo(),sg=nGroup(),list=sg.now.sort((a,b)=>b.v-a.v).concat(sg.com);
  const isD=MODE==='d';
- let h='<h3>Bairros com chuva agora ou a caminho</h3>';
+ let h='<h3>Bairros com chuva na última hora ou a caminho (estimativa experimental)</h3>';
  if(!list.length)h+='<p class="sub">Nenhum bairro com chuva ou chegada estimada nas próximas 2 h. '+sg.none.length+' bairros sem sinal nos pluviômetros.</p>';
- else h+='<table><tr><th>Bairro</th><th>Situação</th><th>Chegada</th><th>Intensidade</th><th>Confiança</th>'+(isD?'<th>Sirenes / apoio</th>':'')+'</tr>'+list.slice(0,25).map(e=>{const B=g.bairros[e.i],c=confOf(e);return '<tr><td>'+e.name+'</td><td>'+(e.state==='now'?'<span class="pill l2">chovendo</span>':'<span class="pill l1">a caminho</span>')+'</td><td class="mono">'+(e.state==='now'?'agora':'~'+e.eta+' min')+'</td><td class="mono">'+f1(e.v)+' mm/h</td><td>'+c.l+'</td>'+(isD?'<td class="mono">'+B.nSir+' / '+B.nApo+' (apoio a '+f1(B.dApo)+' km)</td>':'')+'</tr>';}).join('')+'</table>'+(list.length>25?'<p class="sub">Mostrando 25 de '+list.length+'.</p>':'');
+ else h+='<table><tr><th>Bairro</th><th>Situação</th><th>Chegada</th><th>Intensidade</th><th>Confiança</th>'+(isD?'<th>Sirenes / apoio</th>':'')+'</tr>'+list.slice(0,25).map(e=>{const B=g.bairros[e.i],c=confOf(e);return '<tr><td>'+e.name+'</td><td>'+(e.state==='now'?'<span class="pill l2">chuva na última hora</span>':'<span class="pill l1">a caminho</span>')+'</td><td class="mono">'+(e.state==='now'?'última hora':'~'+e.eta+' min')+'</td><td class="mono">'+f1(e.v)+' mm em 1 h</td><td>'+c.l+'</td>'+(isD?'<td class="mono">'+B.nSir+' / '+B.nApo+' (apoio a '+f1(B.dApo)+' km)</td>':'')+'</tr>';}).join('')+'</table>'+(list.length>25?'<p class="sub">Mostrando 25 de '+list.length+'.</p>':'');
  el.innerHTML=h;
 }
 function renderNcModels(){
@@ -1089,7 +1102,7 @@ function btEval(){
   if(age<55)return;
   if(age>75){en.ev=1;ch=true;return;}
   G.rows.forEach(r=>{
-   if(!(r[0] in en.pr)||en.now[r[0]])return;
+   if(!(r[0] in en.pr)||en.now[r[0]]||!has(r[1]))return;
    const p=en.pr[r[0]],real=(+r[1]>=0.5)?1:0;
    if(p&&real)S.hit++;else if(p&&!real)S.fa++;else if(!p&&real)S.miss++;else S.ok++;
   });

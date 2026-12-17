@@ -31,6 +31,8 @@ Não há ambiente de testes separado. Ler primeiro: este arquivo, `README.md`, `
 - Maior buraco no dia da chuva de 16/12: entre 17:37 UTC e 23:35 UTC (14h37 a 20h35 de Brasília), sem nenhuma coleta.
 - A execução de 17/12 16:54 UTC (13h54 de Brasília) levou ~2 min, consistente com as 3 tentativas do INMET antes do timeout.
 - **Critério de sucesso fraco:** `coleta.py` termina com código 0 se pelo menos 1 fonte funcionar. Uma rodada sem pluviômetros aparece como sucesso no Actions. A falha de cada fonte só vira `::warning::` no log e `ok=false` no JSON.
+- **Estado por fonte (desde 17/12):** cada fonte sai como `operacional`, `degradado` (respondeu, mas precisou de nova tentativa ou veio parcial: leituras vencidas, valores ausentes, mais de 25% do Cemaden sem leitura, modelo sem dados) ou `indisponivel` (falhou). A rodada traz `resumo` com a contagem. `ok` continua igual (true nos dois primeiros).
+- **HTTP 429:** obedece `Retry-After` (segundos ou data, teto de 60 s); sem ele, espera 5, 10 s com variação aleatória. Outros erros: 5 e 10 s.
 - **Execução manual de 17/12 18:18 UTC (pós-commit `6823373`):** sucesso, 5 de 7 fontes. `cemaden_rj` ok: 352 pluviômetros cadastrados no RJ (83 cidades, todos com coordenadas), **205 com leitura e 147 sem leitura** (42%). As estações hidrológicas do Cemaden não são coletadas ainda. `modelos` e `vento_altitude` falharam com **HTTP 429 (Too Many Requests) do Open-Meteo** a partir do runner do GitHub (IP compartilhado), o que é outro risco da infraestrutura atual.
 - Decisão sobre trocar o disparador (Cloudflare, disparo externo, PC): em estudo pelo ChatGPT. Nada foi migrado.
 
@@ -52,7 +54,10 @@ Não há ambiente de testes separado. Ler primeiro: este arquivo, `README.md`, `
 - **Vento que empurra a chuva (`tryNowcast`, `steerVec`):** média vetorial do vento de 850 e 700 hPa (Open-Meteo, 1 ponto: -22,883, -43,104). Sem esse dado, usa o vento de superfície e avisa que é aproximação.
 - **Chegada por bairro (`computeEta`):** se no centro do bairro a chuva estimada é ≥ 0,3 mm, é "chovendo agora". Senão, com vento ≥ 3 km/h, procura de 5 em 5 min até 120 min o ponto "contra o vento" (deslocamento = vento × tempo) com chuva ≥ 0,5 mm; o primeiro achado vira a hora estimada de chegada.
 - **Confiança (`confOf`):** 0,6 × proximidade (≤ 2,5 km → 1; ≤ 5 km → 0,6; acima → 0,3) + 0,4 × concordância dos 3 modelos (fração que prevê ≥ 0,5 mm em 3 h). Alta ≥ 0,75; média ≥ 0,5; baixa abaixo.
-- **Estação desatualizada:** leitura com mais de 6 h ou nome com "teste" fica fora (app e coletor).
+- **Valor ausente:** fica nulo (mostrado como —) e sai dos cálculos daquele campo. Zero é zero.
+- **Idade das leituras (`AGE_CFG` no app, `IDADE` no coletor, em minutos):** até 20 = atual; até 60 = atrasada (usada, sinalizada); até 360 = vencida (aparece esmaecida na aba Dados, fica fora de todas as estimativas atuais: interpolação, chegada, contagens, relatório, acerto); acima de 360 ou nome com "teste" = descartada. Cada leitura mostra a própria idade.
+- **"Última hora", não "agora":** o pluviômetro informa o acumulado da última hora. O app diz "chuva registrada na última hora" e não afirma que chove neste momento. A chegada da chuva é rotulada como **experimental**.
+- **Observação do teste:** com só 1 estação molhada (2,4 mm em 1 h), a interpolação marcou 39 bairros como "chuva na última hora", porque qualquer ponto a até 5 km herda o valor. Vale revisar o raio e o limiar (0,3 mm) na auditoria dos algoritmos.
 - **Índice de atenção diário:** nível pela chuva do dia e de 3 dias, com limiares dos percentis do histórico de 26 anos (modelado). É demonstração e os limiares são editáveis. Referência local: estudo da UFF com 41 mm em 24 h como limite crítico para Niterói.
 - **Acerto (`btRecord`/`btEval`):** a cada 10 min registra se cada estação deve receber chuva em até 60 min e compara 55–75 min depois (acerto, alarme falso, perda). Fica só no `localStorage` do navegador. **Não há medição de precisão consolidada.**
 - **Limites:** a chuva só é transportada; não nasce, cresce nem some. Fora da área dos pluviômetros não há dado. Temperatura, vento e chuva diária por bairro são de modelo.
@@ -76,6 +81,10 @@ Não há ambiente de testes separado. Ler primeiro: este arquivo, `README.md`, `
 3. Fontes com uso comercial permitido (previsão e radar).
 4. Validar o acerto da previsão com histórico medido.
 5. Definir quem paga.
+
+## 7.0 Testes
+- Coletor: `python -m unittest ponte/test_coleta.py` (15 testes, sem internet): nulo, zero, idade, tudo vencido, 429 com e sem `Retry-After`, indisponibilidade parcial, Cemaden parcial.
+- App: `python testes/test_app.py` (Playwright + Chrome, dados simulados): nulo, zero, atrasada, vencida, descartada, teste, fontes fora do ar, todas vencidas, retrato; cada aba em 1100 e 390 px sem erro e sem rolagem lateral.
 
 ## 7.1 Como executar
 - **App:** abrir `index.html` no navegador do computador (precisa de internet).

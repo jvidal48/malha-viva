@@ -10,11 +10,14 @@ Regra: fonte que falha fica com ok=false e sem dados. Nada antigo é repetido co
 Os textos são gravados como vieram da fonte: quem exibir precisa escapar.
 """
 import argparse
+import email.utils
+import random
 import json
 import pathlib
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -27,6 +30,34 @@ BRT = timezone(timedelta(hours=-3))
 # mesmos pontos e modelos do app (NPTS e MODEL_LIST no index.html)
 PONTOS = [(-22.883, -43.104), (-22.95, -43.03), (-22.88, -42.99), (-22.86, -43.12), (-22.92, -43.09)]
 MODELOS = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless"]
+# idade das leituras em minutos (mesmos valores do AGE_CFG do app)
+IDADE = {"atual": 20, "atrasada": 60, "max": 360}
+ESPERA_MAX = 60  # teto, em segundos, para obedecer Retry-After
+TENTATIVAS_EXTRAS = {}  # fonte -> novas tentativas feitas nesta rodada
+_fonte_atual = [None]
+
+
+def classe_idade(minutos):
+    if minutos <= IDADE["atual"]:
+        return "atual"
+    if minutos <= IDADE["atrasada"]:
+        return "atrasada"
+    return "vencida" if minutos <= IDADE["max"] else "descartada"
+
+
+def espera_429(erro, n, espera):
+    """Segundos a esperar depois de um HTTP 429: Retry-After (segundos ou data) ou espera progressiva."""
+    valor = erro.headers.get("Retry-After") if getattr(erro, "headers", None) else None
+    if valor:
+        valor = valor.strip()
+        if valor.isdigit():
+            return min(int(valor), ESPERA_MAX)
+        try:
+            quando = email.utils.parsedate_to_datetime(valor)
+            return max(0, min((quando - datetime.now(timezone.utc)).total_seconds(), ESPERA_MAX))
+        except (TypeError, ValueError):
+            pass
+    return min(espera * 2 ** n + random.uniform(0, 1), ESPERA_MAX)
 
 
 def baixar(url, params=None, tentativas=3, espera=5, jsonp=False):
@@ -44,10 +75,16 @@ def baixar(url, params=None, tentativas=3, espera=5, jsonp=False):
             if isinstance(j, dict) and j.get("error"):
                 raise RuntimeError(f"erro do serviço: {str(j['error'])[:150]}")
             return j
-        except Exception:
+        except Exception as e:
             if n == tentativas - 1:
                 raise
-            time.sleep(espera)
+            chave = _fonte_atual[0]
+            if chave:
+                TENTATIVAS_EXTRAS[chave] = TENTATIVAS_EXTRAS.get(chave, 0) + 1
+            if isinstance(e, urllib.error.HTTPError) and e.code == 429:
+                time.sleep(espera_429(e, n, espera))
+            else:
+                time.sleep(espera * 2 ** n)  # 5 s, 10 s
 
 
 def arcgis(camada, **params):
@@ -70,14 +107,25 @@ def pluviometros():
             lida = datetime.strptime(a["dt_data"], "%d/%m/%Y %H:%M").replace(tzinfo=BRT)
         except (KeyError, TypeError, ValueError):
             continue
-        if agora - lida >= timedelta(hours=6):  # mesma regra de "recente" do app
+        idade = max(0.0, (agora - lida).total_seconds() / 60)
+        classe = classe_idade(idade)
+        if classe == "descartada":  # mais de 6 h: fora, como no app
             continue
         # valor ausente fica null: não vira zero no histórico
-        estacoes.append({"nome": nome, "lida": lida.isoformat(), "mm1h": a.get("fl_pp1h"),
-                         "mm24h": a.get("fl_pp24h"), "mm96h": a.get("fl_pp96h")})
+        estacoes.append({"nome": nome, "lida": lida.isoformat(), "idade_min": round(idade, 1), "classe": classe,
+                         "mm1h": a.get("fl_pp1h"), "mm24h": a.get("fl_pp24h"), "mm96h": a.get("fl_pp96h")})
     if not estacoes:
         raise RuntimeError("nenhuma estação com leitura recente")
-    return {"estacoes": estacoes, "descartadas": len(linhas) - len(estacoes)}
+    em_dia = [e for e in estacoes if e["classe"] != "vencida"]
+    nulos = [e for e in estacoes if None in (e["mm1h"], e["mm24h"], e["mm96h"])]
+    parcial = []
+    if not em_dia:
+        parcial.append("nenhuma leitura com até %d min" % IDADE["atrasada"])
+    elif len(em_dia) < len(estacoes):
+        parcial.append("%d de %d leituras vencidas" % (len(estacoes) - len(em_dia), len(estacoes)))
+    if nulos:
+        parcial.append("%d estações com valor ausente" % len(nulos))
+    return {"estacoes": estacoes, "descartadas": len(linhas) - len(estacoes), "_parcial": parcial}
 
 
 def estagio():
@@ -108,8 +156,12 @@ def modelos():
                        "longitude": ",".join(str(p[1]) for p in PONTOS),
                        "hourly": "precipitation", "models": ",".join(MODELOS),
                        "forecast_hours": "7", "timezone": "America/Sao_Paulo"})
-    return {"pontos": PONTOS, "horas": j[0]["hourly"]["time"],
-            "mm": {m: [o["hourly"].get(f"precipitation_{m}") for o in j] for m in MODELOS}}
+    mm = {m: [o["hourly"].get(f"precipitation_{m}") for o in j] for m in MODELOS}
+    vazios = [m for m in MODELOS if not any(serie for serie in mm[m])]
+    if len(vazios) == len(MODELOS):
+        raise RuntimeError("nenhum modelo com dados")
+    return {"pontos": PONTOS, "horas": j[0]["hourly"]["time"], "mm": mm,
+            "_parcial": ["sem dados: " + ", ".join(vazios)] if vazios else []}
 
 
 def vento_altitude():
@@ -140,7 +192,9 @@ def cemaden_rj(saida=None):
         (saida / "cemaden_rj_estacoes.json").write_text(
             json.dumps(cadastro, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     # "atualizado" vem como "AAAA-MM-DD hh:mm:ss UTC"
-    return {"atualizado": bloco.get("atualizado"), "mm24h": leituras, "sem_leitura": len(todas) - len(leituras)}
+    sem = len(todas) - len(leituras)
+    parcial = ["%d de %d estações sem leitura" % (sem, len(todas))] if sem > len(todas) * 0.25 else []
+    return {"atualizado": bloco.get("atualizado"), "mm24h": leituras, "sem_leitura": sem, "_parcial": parcial}
 
 
 FONTES = {
@@ -155,15 +209,32 @@ FONTES = {
 
 
 def coletar(saida=None):
+    """Cada fonte sai com estado: operacional, degradado (respondeu, mas com nova tentativa ou dado parcial)
+    ou indisponivel (falhou). ok=true nos dois primeiros, como antes."""
     rodada = {"coletado": datetime.now(timezone.utc).isoformat(timespec="seconds"), "fontes": {}}
+    TENTATIVAS_EXTRAS.clear()
     for chave, (tipo, fonte, funcao) in FONTES.items():
         item = {"tipo": tipo, "fonte": fonte, "ok": True}
+        _fonte_atual[0] = chave
         try:
-            item["dados"] = funcao(saida) if chave == "cemaden_rj" else funcao()
+            dados = funcao(saida) if chave == "cemaden_rj" else funcao()
+            motivos = list(dados.pop("_parcial", None) or [])
+            extras = TENTATIVAS_EXTRAS.get(chave, 0)
+            if extras:
+                motivos.append("%d nova(s) tentativa(s)" % extras)
+            item["dados"] = dados
+            item["estado"] = "degradado" if motivos else "operacional"
+            if motivos:
+                item["motivos"] = motivos
+                print(f"::notice::{chave} degradado: {'; '.join(motivos)}")
         except Exception as e:
-            item.update(ok=False, erro=f"{type(e).__name__}: {e}"[:200])
-            print(f"::warning::{chave} falhou: {item['erro']}")
+            item.update(ok=False, estado="indisponivel", erro=f"{type(e).__name__}: {e}"[:200])
+            print(f"::warning::{chave} indisponível: {item['erro']}")
+        finally:
+            _fonte_atual[0] = None
         rodada["fontes"][chave] = item
+    estados = [v["estado"] for v in rodada["fontes"].values()]
+    rodada["resumo"] = {e: estados.count(e) for e in ("operacional", "degradado", "indisponivel")}
     return rodada
 
 
@@ -184,7 +255,9 @@ def main():
     rodada = coletar(saida)
     gravar(rodada, saida)
     ok = [k for k, v in rodada["fontes"].items() if v["ok"]]
-    print(f"{len(ok)} de {len(FONTES)} fontes ok: {', '.join(ok) or 'nenhuma'}")
+    r = rodada["resumo"]
+    print(f"{len(ok)} de {len(FONTES)} fontes ok: {', '.join(ok) or 'nenhuma'} "
+          f"(operacional {r['operacional']}, degradado {r['degradado']}, indisponível {r['indisponivel']})")
     return 0 if ok else 1
 
 
