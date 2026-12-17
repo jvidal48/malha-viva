@@ -31,6 +31,7 @@ Não há ambiente de testes separado. Ler primeiro: este arquivo, `README.md`, `
 - Maior buraco no dia da chuva de 16/12: entre 17:37 UTC e 23:35 UTC (14h37 a 20h35 de Brasília), sem nenhuma coleta.
 - A execução de 17/12 16:54 UTC (13h54 de Brasília) levou ~2 min, consistente com as 3 tentativas do INMET antes do timeout.
 - **Critério de sucesso fraco:** `coleta.py` termina com código 0 se pelo menos 1 fonte funcionar. Uma rodada sem pluviômetros aparece como sucesso no Actions. A falha de cada fonte só vira `::warning::` no log e `ok=false` no JSON.
+- **Execução manual de 17/12 18:18 UTC (pós-commit `6823373`):** sucesso, 5 de 7 fontes. `cemaden_rj` ok: 352 pluviômetros cadastrados no RJ (83 cidades, todos com coordenadas), **205 com leitura e 147 sem leitura** (42%). As estações hidrológicas do Cemaden não são coletadas ainda. `modelos` e `vento_altitude` falharam com **HTTP 429 (Too Many Requests) do Open-Meteo** a partir do runner do GitHub (IP compartilhado), o que é outro risco da infraestrutura atual.
 - Decisão sobre trocar o disparador (Cloudflare, disparo externo, PC): em estudo pelo ChatGPT. Nada foi migrado.
 
 ## 4. Fontes de dados
