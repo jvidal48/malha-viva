@@ -71,11 +71,26 @@ footer{padding:16px 4px}
 footer a{color:var(--green)}
 @media(max-width:800px){.grid{grid-template-columns:1fr}.tabs{width:100%}.title{gap:10px}header .wrap{min-height:60px}.brand{font-size:19px}.panel{padding:14px}main{padding-top:10px}#official{margin-bottom:12px;padding:10px 12px}.legend{gap:5px 10px}.chart .row{padding:11px 14px 0}#plot{max-height:52vh}.title{margin-bottom:10px}}
 @media(max-width:370px){.badge{display:none}.tabs button{padding:7px}.actions{grid-template-columns:1fr}}
+#official a{display:inline-block;padding:6px 0;margin-right:12px}
+#official #warnings{border-top:1px solid #8b64343d;margin-top:7px;padding-top:7px}
+#official details{border:0;margin:0;padding:0}
+#official summary{padding:9px 0;min-height:44px}
+#official p{white-space:pre-line;overflow-wrap:anywhere}
+#search{margin-top:14px;padding:12px 14px;border:1px solid #aec9c9;border-radius:12px;width:100%;font:inherit;color:inherit}
+#stations button{min-height:50px}
+#stations small{display:block;font-size:12px}
+#stations button b{font-variant-numeric:tabular-nums}
+#archive{letter-spacing:.3px}
+#plot{touch-action:pan-y pinch-zoom}
+@media(max-width:800px){#official{font-size:13px}#official strong{font-size:15px}.chart .row{font-size:14px}}
 </style></head>
 <body>
 <header><div class="wrap"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 17v11M15 9v15M25 4v12" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>Malha Viva <span class="badge">BETA</span></div><button id="reload">↻ Atualizar</button></div></header>
 <main>
-<div id="official" role="status"><strong id="stage">Consultando a Defesa Civil de Niterói…</strong><span id="stageInfo"></span> <a href="https://niteroi.rj.gov.br/" target="_blank" rel="noopener">Prefeitura de Niterói ↗</a></div>
+<div id="official" role="status"><strong id="stage">Consultando a Defesa Civil de Niterói…</strong><span id="stageInfo"></span>
+<div id="warnings"><strong id="inmet">Consultando o INMET…</strong><div id="alerts"></div></div>
+<a href="https://www.defesacivildeniteroi.com.br/" target="_blank" rel="noopener">Defesa Civil ↗</a>
+<a href="https://alertas2.inmet.gov.br/" target="_blank" rel="noopener">Avisos do INMET ↗</a></div>
 <div class="title"><div><h1>Chuva em Niterói</h1><p class="note">Acumulado por estação • Horário de Brasília</p></div>
 <div class="tabs" aria-label="Período de chuva"><button data-hour="1">1 hora</button><button data-hour="24">24 horas</button><button data-hour="96">96 horas</button></div></div>
 <div class="grid"><div>
@@ -95,7 +110,7 @@ footer a{color:var(--green)}
 <details id="outlook"><summary>Previsão para as próximas horas</summary><div id="forecast"></div><p class="note">Modelo Open-Meteo • Chuva prevista por hora no ponto da estação. Pode divergir da medição.</p></details>
 <details><summary>Sobre estas leituras</summary><p>O mapa mostra estações, sem estimar chuva nas ruas entre elas. Zero indica que a estação não registrou chuva na janela. Um acumulado positivo não confirma chuva neste instante.</p><p>Até 20 min, leitura atualizada. Até 60 min, atrasada. Após 60 min ou sem horário válido, o valor fica fora da visualização atual. Os registros históricos são exibidos separadamente.</p><p>A localização só é usada neste aparelho para escolher a estação mais próxima. O favorito fica salvo neste navegador quando permitido. Ao abrir a previsão, a consulta envia as coordenadas públicas da estação ao Open-Meteo.</p></details>
 </div></div>
-<div class="panel" id="list"><div class="row"><h2>Estações</h2><button id="filter" aria-pressed="false">☆ Favoritas</button></div><div id="stations"></div></div>
+<div class="panel" id="list"><div class="row"><h2>Estações</h2><button id="filter" aria-pressed="false">☆ Favoritas</button></div><input type="search" id="search" aria-label="Buscar estação" placeholder="Buscar estação, ex. Itaipu" autocomplete="off"><div id="stations"></div></div>
 <footer>Prévia de Niterói • Medições e estágio municipal da Defesa Civil de Niterói. A consulta de estágio não abrange todos os alertas. Siga os avisos oficiais. Previsão via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. <a href="https://github.com/jvidal48/malha-viva/tree/data/history">Histórico do projeto</a>.</footer>
 </main>
 <script>
@@ -173,8 +188,14 @@ function render(){
   return '<g data-key="'+names.indexOf(k)+'" transform="translate('+x+' '+y+')"><title>'+k+' • '+val(v)+'</title><circle r="19" fill="transparent"/>'+(s?'<circle r="17" fill="none" stroke="#ffcf70" stroke-width="4"/>':'')+'<circle r="10" fill="'+c+'" stroke="'+(v==null?'#9aabb9':'#062534')+'" stroke-width="3"/></g>'
  }).join('')+'<g pointer-events="none"><rect x="'+(lx-131)+'" y="'+(ly-22)+'" width="262" height="44" rx="12" fill="#ffdb91"/><text x="'+lx+'" y="'+(ly+7)+'" text-anchor="middle" font-size="18" font-weight="700" fill="#102a38">'+selected+'</text></g>'
  pressed($('filter'),onlyFav)
- const keys=names.filter(k=>!onlyFav||favs.has(k))
- $('stations').innerHTML=keys.map(k=>'<button data-key="'+names.indexOf(k)+'" aria-pressed="'+(k===selected)+'"><span>'+(favs.has(k)?'★ ':'')+k+'</span><b>'+val(item(k).v)+'</b></button>').join('')||'Marque uma estação com a estrela para salvá-la aqui.'
+ renderList()
+}
+function fold(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+$('search').oninput=renderList
+function renderList(){
+ const q=fold($('search').value)
+ const keys=names.filter(k=>(!onlyFav||favs.has(k))&&fold(k).includes(q))
+ $('stations').innerHTML=keys.map(k=>'<button data-key="'+names.indexOf(k)+'" aria-pressed="'+(k===selected)+'"><span>'+(favs.has(k)?'★ ':'')+k+'<small>'+item(k).state+'</small></span><b>'+val(item(k).v)+'</b></button>').join('')||(q?'Nenhuma estação encontrada.':'Marque uma estação com a estrela para salvá-la aqui.')
 }
 async function get(url){
  const c=new AbortController(),id=setTimeout(()=>c.abort(),9000)
@@ -184,20 +205,56 @@ const base='https://services8.arcgis.com/TpaOLI1HCh5AcRQB/ArcGIS/rest/services/G
 function query(layer,fields,opts={}){
  return get(base+layer+'/query?'+new URLSearchParams({where:'1=1',f:'json',outFields:fields,returnGeometry:'false',...opts}))
 }
+function notices(data){
+ if(!Array.isArray(data?.hoje)||(data.futuro!=null&&!Array.isArray(data.futuro)))throw Error('Formato do INMET')
+ const rows=[]
+ for(const group of ['hoje','futuro']){
+  for(const a of data[group]||[]){
+   if(!a||(!a.geocodes&&!a.municipios))throw Error('Sem municípios')
+   if(!/(^|[^0-9])3303302([^0-9]|$)/.test(String(a.geocodes))&&!/\bniteroi\b/.test(fold(a.municipios)))continue
+   const start=Date.parse(a.data_inicio),end=Date.parse(a.data_fim)
+   const exact=Number.isFinite(start)&&end>start
+   const t=exact?'Período informado: '+clock(start)+' a '+clock(end):'Confirme a validade no portal do INMET.'
+   const stringify=v=>(Array.isArray(v)?v:[v]).filter(Boolean).join('\n')
+   rows.push({title:(group==='futuro'?'Previsão de aviso • ':'')+[a.descricao||'Aviso',a.severidade].filter(Boolean).join(' • '),
+    body:[t,stringify(a.riscos),stringify(a.instrucoes)].filter(Boolean).join('\n\n')})
+  }
+ }
+ return rows
+}
+async function loadWarnings(){
+ const el=$('alerts')
+ try{
+  const rows=notices(await get('https://apiprevmet3.inmet.gov.br/avisos/ativos'))
+  el.replaceChildren()
+  for(const row of rows){
+   const box=document.createElement('details'),heading=document.createElement('summary'),body=document.createElement('p')
+   heading.textContent=row.title
+   body.textContent=row.body
+   box.append(heading,body);el.append(box)
+  }
+  $('inmet').textContent='INMET • '+(rows.length?'Avisos para Niterói ('+rows.length+')':'Nenhum aviso local identificado nesta consulta')+' • '+clock(Date.now()).slice(-5)
+ }catch{
+  el.replaceChildren()
+  $('inmet').textContent='INMET indisponível • Confira os avisos no portal.'
+ }
+}
 async function refresh(){
  if(loading)return
+ if($('outlook').open){$('outlook').open=false;forecastId++;$('forecast').textContent=''}
  loading=true;$('reload').disabled=true;render()
+ const warnings=loadWarnings()
  const stage=query(9,'tx_estagio,dt_data',{orderByFields:'dt_data DESC',resultRecordCount:'1'}).then(r=>{
   const v=r.features[0].attributes
   if(!v.tx_estagio)throw Error()
   $('stage').textContent='Defesa Civil • Último estágio informado: '+v.tx_estagio
-  $('stageInfo').textContent='Registro: '+(v.dt_data||'sem horário')+' • Consulta: '+clock(Date.now())+'.'
+  $('stageInfo').textContent='Registro: '+(Number.isFinite(br(v.dt_data))?clock(br(v.dt_data)):'sem horário confirmado')+' • Consulta: '+clock(Date.now())+'.'
  }).catch(()=>{$('stage').textContent='Defesa Civil • Estágio indisponível';$('stageInfo').textContent='Confira os canais oficiais.'})
  try{
   const r=await query(15,'tx_estacao,dt_data,fl_pp1h,fl_pp24h,fl_pp96h')
   live=normalize(r.features);lastQuery=Date.now();failed=false
  }catch{failed=true;live={}}
- await stage;loading=false;$('reload').disabled=false;render()
+ await Promise.all([stage,warnings]);loading=false;$('reload').disabled=false;render()
 }
 $('pick').onchange=e=>choose(e.target.value)
 $('points').onclick=$('stations').onclick=e=>{
@@ -236,7 +293,7 @@ $('outlook').ontoggle=async()=>{
   const r=await get('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude,longitude,hourly:'precipitation',forecast_hours:5,timezone:zone,timeformat:'unixtime'}))
   if(id!==forecastId)return
   const items=r.hourly.time.map((s,i)=>[s*1000,numeric(r.hourly.precipitation[i])]).filter(([t])=>t>Date.now()).slice(0,3)
-  if(!items.length)throw Error()
+  if(!items.some(([,v])=>v!=null))throw Error()
   el.innerHTML=items.map(([t,v])=>'<span>'+clock(t).slice(-5)+'<br><b>'+val(v)+'</b></span>').join('')
  }catch{if(id===forecastId)el.textContent='Previsão indisponível.'}
 }
