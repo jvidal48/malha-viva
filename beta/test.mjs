@@ -4,7 +4,7 @@ import vm from 'node:vm'
 import assert from 'node:assert/strict'
 const html=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8')
 const source=html.split('<script>')[1].split('</script>')[0]
-const nodes=new Map([...html.matchAll(/ id="(.*?)"/g)].map(m=>[m[1],{add(){},setAttribute(){},dataset:{}}]))
+const nodes=new Map([...html.matchAll(/ id="(.*?)"/g)].map(m=>[m[1],{add(){},replaceChildren(){},setAttribute(){},dataset:{}}]))
 const $=id=>nodes.get(id)
 const ctx=vm.createContext({document:{getElementById:$,querySelectorAll:()=>[],addEventListener(){}},
  location:{protocol:'file:'},Option:class{},navigator:{},localStorage:{getItem(){return '[]'},setItem(){}},
@@ -39,3 +39,15 @@ for(const k of run('names')){
  assert.ok(x>0&&x<690&&y>0&&y<540)
 }
 console.log('OK • histórico, indisponibilidade, horários, chuva, favorito, estágio e coordenadas')
+
+assert.match($('inmet').textContent,/indisponível/)
+assert.throws(()=>run('notices({hoje:{}})'))
+assert.equal(run('notices({hoje:[]}).length'),0)
+assert.equal(run("notices({hoje:[{geocodes:'133033029'}]}).length"),0)
+assert.equal(run("notices({hoje:[{geocodes:['3303302'],descricao:'Chuva'}]})[0].title"),'Chuva')
+assert.match(run("notices({hoje:[],futuro:[{municipios:'Niterói (RJ)',data_inicio:'2026-12-17',data_fim:'2026-12-17'}]})[0].body"),/Confirme/)
+$('search').value='itaipu'
+run('renderList()')
+assert.match($('stations').innerHTML,/Itaipú/)
+assert.doesNotMatch($('stations').innerHTML,/Maravista/)
+console.log('OK • INMET, validade ambígua, município e busca sem acentos')
