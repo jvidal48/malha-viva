@@ -83,6 +83,14 @@ footer a{color:var(--green)}
 #archive{letter-spacing:.3px}
 #plot{touch-action:pan-y pinch-zoom}
 @media(max-width:800px){#official{font-size:13px}#official strong{font-size:15px}.chart .row{font-size:14px}}
+.links{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.links a,.links button{font-size:14px;text-decoration:none;color:#075d54;font-weight:650;background:white;border-radius:10px;min-height:44px;padding:10px 12px;border:1px solid var(--edge)}
+.links a:hover{background:#ddf8ef}
+.films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:620px;margin:12px auto}
+video{width:100%;aspect-ratio:9/16;border-radius:12px;background:var(--sea)}
+#videos{margin-top:16px}
+#videos summary{font-size:19px}
+#status{flex:1 1 150px}
 </style></head>
 <body>
 <header><div class="wrap"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 17v11M15 9v15M25 4v12" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>Malha Viva <span class="badge">BETA</span></div><button id="reload">↻ Atualizar</button></div></header>
@@ -91,6 +99,7 @@ footer a{color:var(--green)}
 <div id="warnings"><strong id="inmet">Consultando o INMET…</strong><div id="alerts"></div></div>
 <a href="https://www.defesacivildeniteroi.com.br/" target="_blank" rel="noopener">Defesa Civil ↗</a>
 <a href="https://alertas2.inmet.gov.br/" target="_blank" rel="noopener">Avisos do INMET ↗</a></div>
+<nav class="links" aria-label="Explorar"><a href="comparar.html">Comparar estações</a><a href="#list">Buscar</a><button id="watch">Vídeos</button></nav>
 <div class="title"><div><h1>Chuva em Niterói</h1><p class="note">Acumulado por estação • Horário de Brasília</p></div>
 <div class="tabs" aria-label="Período de chuva"><button data-hour="1">1 hora</button><button data-hour="24">24 horas</button><button data-hour="96">96 horas</button></div></div>
 <div class="grid"><div>
@@ -111,6 +120,8 @@ footer a{color:var(--green)}
 <details><summary>Sobre estas leituras</summary><p>O mapa mostra estações, sem estimar chuva nas ruas entre elas. Zero indica que a estação não registrou chuva na janela. Um acumulado positivo não confirma chuva neste instante.</p><p>Até 20 min, leitura atualizada. Até 60 min, atrasada. Após 60 min ou sem horário válido, o valor fica fora da visualização atual. Os registros históricos são exibidos separadamente.</p><p>A localização só é usada neste aparelho para escolher a estação mais próxima. O favorito fica salvo neste navegador quando permitido. Ao abrir a previsão, a consulta envia as coordenadas públicas da estação ao Open-Meteo.</p></details>
 </div></div>
 <div class="panel" id="list"><div class="row"><h2>Estações</h2><button id="filter" aria-pressed="false">☆ Favoritas</button></div><input type="search" id="search" aria-label="Buscar estação" placeholder="Buscar estação, ex. Itaipu" autocomplete="off"><div id="stations"></div></div>
+<details id="videos" class="panel"><summary>Chuva em Niterói • vídeos</summary><p>Dados históricos de 16 e 17/12/2026. Os círculos destacam estações e não mostram o deslocamento da chuva.</p>
+<div class="films"><div><video controls playsinline preload="none" aria-label="16/12 • Tenente Jardim e Maravista" poster="midia/Malha-Viva-Teaser-Capa.jpg" src="midia/Malha-Viva-Teaser.mp4"></video><p>16/12 • Tenente Jardim e Maravista</p></div><div><video controls playsinline preload="none" aria-label="17/12 • Piratininga e Maravista" poster="midia/Malha-Viva-Quiz-Capa.jpg" src="midia/Malha-Viva-Quiz.mp4"></video><p>17/12 • Piratininga e Maravista</p></div></div></details>
 <footer>Prévia de Niterói • Medições e estágio municipal da Defesa Civil de Niterói. A consulta de estágio não abrange todos os alertas. Siga os avisos oficiais. Previsão via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. <a href="https://github.com/jvidal48/malha-viva/tree/data/history">Histórico do projeto</a>.</footer>
 </main>
 <script>
@@ -147,7 +158,7 @@ function normalize(features){
  }
  return out
 }
-let selected='Piratininga',hoursIdx=location.protocol==="file:"?1:0,live={},past=location.protocol==="file:",loading=false,onlyFav=false,failed=false,favs=new Set(),lastQuery=0,forecastId=0
+let selected='Piratininga',hoursIdx=(location.protocol==="file:"||location.hash==="#demo")?1:0,live={},past=(location.protocol==="file:"||location.hash==="#demo"),loading=false,onlyFav=false,failed=false,favs=new Set(),lastQuery=0,forecastId=0
 try{favs=new Set(JSON.parse(localStorage.getItem('mv-fav')||'[]').filter(n=>names.includes(n)));selected=[...favs][0]||selected}catch{}
 function item(k){
  const a=past?archive[k]:live[k]
@@ -267,6 +278,7 @@ $('fav').onclick=()=>{
  try{localStorage.setItem('mv-fav',JSON.stringify([...favs]));notice(favs.has(selected)?'Favorito salvo.':'Favorito removido.')}catch{notice('Preferência disponível só nesta sessão.')}
  render()
 }
+$('watch').onclick=()=>{$('videos').open=true;$('videos').scrollIntoView({block:'start'})}
 $('filter').onclick=()=>{onlyFav=!onlyFav;render()}
 $('reload').onclick=()=>{past=false;choose(selected);refresh()}
 $('past').onclick=()=>{past=!past;choose(selected);if(!past)refresh()}
