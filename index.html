@@ -63,6 +63,13 @@ body[data-mode=m] [data-mo]:not([data-mo~=m]),body[data-mode=e] [data-mo]:not([d
 .ncleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:var(--mute);margin-top:8px;align-items:center}
 .ncleg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .nctag{display:inline-block;font-size:.74rem;font-weight:600;padding:2px 8px;border-radius:99px;background:#fff3cd;color:#7a5a00;border:1px solid #e6c200}
+#cmp select{display:block;width:100%;min-width:0;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 4px;margin:4px 0}
+#cmp small{color:var(--mute)}
+#cmp table{width:100%;min-width:0;margin-top:12px;border-collapse:collapse;font-size:.86rem}
+#cmp th,#cmp td{text-align:right;border-top:1px solid var(--line);padding:8px 3px;font-variant-numeric:tabular-nums}
+#cmp tr>*:first-child{text-align:left}
+#cmp .chosen{background:rgba(66,155,187,.12)}
+@media(max-width:480px){#cmp>div:first-of-type{grid-template-columns:1fr!important}}
 </style>
 </head>
 <body>
@@ -197,6 +204,15 @@ body[data-mode=m] [data-mo]:not([data-mo~=m]),body[data-mode=e] [data-mo]:not([d
 <div class="mzoom"><button type="button" class="mbtn" id="mZi" aria-label="Aproximar">+</button><button type="button" class="mbtn" id="mZo" aria-label="Afastar">−</button><button type="button" class="mbtn" id="mZr">Recentralizar</button></div>
 </div>
 <p id="mSum" style="margin:0 0 10px;font-weight:500"></p>
+<details id="cmp" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--card)">
+<summary style="cursor:pointer;font-weight:600">Comparar chuva entre estações</summary>
+<p class="sub" id="cmpSrc"></p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<label>Estação A<select id="cmpA"></select><small id="timeA"></small></label>
+<label>Estação B<select id="cmpB"></select><small id="timeB"></small></label>
+</div>
+<div id="cmpData" aria-live="polite"></div>
+</details>
 <div class="mgrid">
 <div>
 <div id="mapWrap"><div id="mapSvg"></div><div id="mTip" hidden></div></div>
@@ -741,7 +757,33 @@ function zoomBy(f,cx,cy){const g=mapGeo(),v=MS.vb;const w=Math.min(g.W,Math.max(
 function svgPt(e){const r=$('mSvg').getBoundingClientRect(),v=MS.vb;return[v[0]+(e.clientX-r.left)/r.width*v[2],v[1]+(e.clientY-r.top)/r.height*v[3]];}
 function zoomTo(name){const s=STC[name];if(!s)return;const g=mapGeo(),[x,y]=g.px(s[1],s[0]),w=g.W/3,h=w*g.H/g.W;setVb(x-w/2,y-h/2,w,h);}
 function pick(st){MS.sel=st;renderMap();}
+function compareRain(){
+ const panel=$('cmp'),a=$('cmpA'),b=$('cmpB'),out=$('cmpData');
+ panel.hidden=MS.met!=='rain';
+ if(panel.hidden||!panel.open)return;
+ const names=[...new Set(G.rows.map(r=>r[0]))].sort((x,y)=>x.localeCompare(y,'pt-BR'));
+ $('cmpSrc').textContent='Defesa Civil de Niterói · '+(G.live?'Leitura de ':'Retrato salvo de ')+G.at+' · Acumulados em mm';
+ for(const sel of [a,b]){
+  const prior=sel.value||sel.dataset.station;
+  sel.replaceChildren(...names.map(n=>new Option(n,n)));
+  if(prior&&!names.includes(prior))sel.add(new Option('Escolha outra estação',''),0);
+  sel.value=names.includes(prior)?prior:prior?'':sel===a?(names.includes(MS.sel)?MS.sel:names[0]):names.find(n=>n!==a.value);
+  sel.dataset.station=sel.value||prior||'';
+ }
+ const [x,y]=[a,b].map((sel,i)=>{
+  const r=G.rows.find(row=>row[0]===sel.value);
+  $('time'+(i?'B':'A')).textContent=r?(r[4]?new Date(r[4]).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' (Brasília)':'Sem horário individual'):'';
+  return r;
+ });
+ if(!x||!y||x===y){out.textContent=names.length<2?'Estações insuficientes para comparar.':'Selecione duas estações diferentes.';return;}
+ out.innerHTML='<table aria-label="Chuva acumulada em milímetros"><thead><tr><th>Período</th><th>A</th><th>B</th><th>Diferença</th></tr></thead><tbody>'+
+ Object.entries(MIDX).map(([k,i])=>`<tr class="${MS.per===k?'chosen':''}"><th scope="row">${MSHORT[k]}</th><td>${f1(x[i])}</td><td>${f1(y[i])}</td><td>${has(x[i])&&has(y[i])?f1(Math.abs(x[i]-y[i])):'—'}</td></tr>`).join('')+
+ '</tbody></table><p class="sub">Diferença absoluta em mm. O traço indica falta de leitura. Confira os horários de cada estação.</p>';
+}
+$('cmp').addEventListener('toggle',compareRain);
+$('cmp').addEventListener('change',compareRain);
 function renderMap(){
+ compareRain();
  metPrep();const pr=document.querySelector('input[name=mv]');if(pr)pr.closest('.seg').style.display=MS.met==='rain'?'':'none';
  const ix=MS.l?MIDX[MS.per]:1,L=MS.l;
  const g=mapGeo(),rows={};G.rows.forEach(r=>{if(has(r[ix]))rows[r[0]]=r;});
