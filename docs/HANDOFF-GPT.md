@@ -1,3 +1,11 @@
+# Rodada 3 • versão vigente
+
+Consulte [mudanças, segurança, preparação da main e custos](RODADA-3.md). Esta revisão substitui as instruções de avaliações por IP, limpeza em GET, custos e apresentação da taxa de acerto das rodadas anteriores.
+
+---
+
+## Arquivo histórico da rodada 2
+
 # Malha Viva • Handoff de revisão de 19/12/2026
 
 A fonte oficial é o [GitHub, branch integrado](https://github.com/jvidal48/malha-viva/tree/integrado) para auditoria. Base da main preservada em a9a1266. O chatgpt.site continua como demonstração anterior. Não houve implantação pública, alteração na main, criação de credenciais, operação no banco real nem ativação do Google.
@@ -13,7 +21,7 @@ A fonte oficial é o [GitHub, branch integrado](https://github.com/jvidal48/malh
 
 ## Conferência
 
-Saída completa em [SAIDA-TESTES.txt](SAIDA-TESTES.txt). O comando de build deve preceder o teste de scripts/test.mjs. Use Node 24, Python com Playwright e Chromium disponível. Se o Chromium padrão estiver ausente, defina CHROME_BIN com o caminho do executável. Aqui foi usado Chromium 133.0.6943.0. No teste inicial, o título experimental estava dentro do painel recolhido. O teste agora abre o painel, verifica visibilidade e compara o texto sem depender da capitalização do CSS.
+Saída da rodada 2 no commit f452ee8. A saída no diretório atual é da rodada 3. O comando de build deve preceder o teste de scripts/test.mjs. Use Node 24, Python com Playwright e Chromium disponível. Se o Chromium padrão estiver ausente, defina CHROME_BIN com o caminho do executável. Aqui foi usado Chromium 133.0.6943.0. No teste inicial, o título experimental estava dentro do painel recolhido. O teste agora abre o painel, verifica visibilidade e compara o texto sem depender da capitalização do CSS.
 
 ```bash
 bash scripts/verificar.sh

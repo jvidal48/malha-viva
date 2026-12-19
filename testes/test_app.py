@@ -159,6 +159,37 @@ with sync_playwright() as p:
     check("sem dado" in page.inner_text("#nPlace").lower() and "sem dado" in page.inner_text("#ncHead").lower(),"fora de 2 km, sem dado no mapa e no texto")
     check(not erros, f"tempestade isolada sem erros {erros}")
     ctx.close()
+    # Documento interceptado localmente. Não há acesso à hospedagem.
+    import secrets
+    for private in (False,True):
+        ctx=browser.new_context(viewport={"width":360,"height":820},timezone_id="America/Sao_Paulo")
+        page=ctx.new_page()
+        erros=[]
+        page.on("pageerror",lambda e: erros.append(str(e)))
+        page.route("**/*",lambda r:r.fulfill(path=str(pathlib.Path(__file__).resolve().parents[1]/"index.html"),content_type="text/html") if r.request.resource_type=="document" else r.abort())
+        page.goto("https://malha.invalid/"+("#avaliar="+secrets.token_hex(32) if private else ""))
+        page.wait_for_timeout(600)
+        check(page.locator("#rate").is_visible()==private and page.locator("#opinion").is_visible()==private, f"acesso ao formulário por convite = {private}")
+        check("avaliar=" not in page.url,"fragmento do convite ausente na URL compartilhável")
+        if not private:
+            page.evaluate("""()=>{
+              home.area=0;const b=mapGeo().bairros[0],at=Date.now();
+              stationPts=()=>[0,.001].map(k=>({n:'Teste',lat:b.cy+k,lon:b.cx,at:at-300000,v:0}));
+              G.stageLive=true;G.stage='VIGILÂNCIA';ALIVE=true;ALERTS=[];checking=false;last=at;
+              home.local={live:true,stamp:at,h:{mm:[0,0,0,0],pp:[0,0,0,0],code:[0,0,0,0]}};
+              renderOuting();
+            }""")
+            def answer(script):
+                return page.evaluate("()=>{"+script+";renderOuting();return $('outAnswer').textContent}")
+            check(answer("").startswith("Sim,") and "5 min" in page.inner_text("#outGauge"),"cartão · sem sinal de chuva e medição de 5 min")
+            check(answer("home.local.h.pp[1]=80").startswith("Melhor esperar até"),"cartão · próxima faixa de melhora")
+            check(answer("home.local.h.pp[2]=60").startswith("Leve guarda"),"cartão · chuva possível nas duas horas")
+            check(answer("ALERTS=[{today:true}]").startswith("Consulte"),"cartão · prioridade do aviso oficial")
+            check(answer("ALERTS=[];home.local=null").startswith("Dados insuficientes"),"cartão · sem usar exemplo salvo")
+            check(page.evaluate("document.documentElement.scrollWidth<=innerWidth"),"cartão expandido · 360 px sem excesso")
+            check(page.evaluate("()=>!$('transparency').textContent.includes('%')&&!$('ncBt').textContent.includes('%')"),"transparência · sem percentual de acerto")
+        check(not erros,f"página de teste sem erros {erros[:2]}")
+        ctx.close()
     browser.close()
 
 print(f"\n{len(falhas)} falha(s)")

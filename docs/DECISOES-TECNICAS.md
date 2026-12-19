@@ -1,3 +1,11 @@
+# Rodada 3 • versão vigente
+
+Consulte [mudanças, segurança, preparação da main e custos](RODADA-3.md). Esta revisão substitui as instruções de avaliações por IP, limpeza em GET, custos e apresentação da taxa de acerto das rodadas anteriores.
+
+---
+
+## Arquivo histórico da rodada 2
+
 # Malha Viva • Decisões do João
 19 de dezembro de 2026 · Proposta para revisão
 
@@ -13,9 +21,7 @@ O arquivo `.openai/hosting.json` declara o vínculo D1 chamado DB do projeto Sit
 
 A [Cloudflare documenta a localização do D1](https://developers.cloudflare.com/d1/configuration/data-location/) e [uma franquia própria](https://developers.cloudflare.com/d1/platform/pricing/). Isso não prova qual plano ou país o Sites utiliza neste projeto. Confirmar região e retenção de backups com o operador antes de receber opiniões reais. Como alternativa sem custo adicional, manter a coleta privada desligada até esclarecer esses pontos.
 
-A aplicação usa HMAC-SHA-256 com sal aleatório rotacionado por dia UTC, nunca grava o IP recebido do proxy nem o inclui em logs da aplicação. A plataforma pode manter registros próprios. Só habilitar com proxy que sobrescreva CF-Connecting-IP e sem acesso direto ao Worker. Cabeçalho ausente retorna 503. Definimos cinco envios aceitos por origem/dia e 300 no total, incluindo registros antigos. Redes compartilhadas dividem cota e mudanças de rede conseguem nova cota. É proteção parcial. O texto continua potencialmente pessoal.
-
-O Worker grava em opinioes_v2. A tabela opinioes antiga é preservada até os registros vencerem. Ao virar o dia UTC o identificador expira. A limpeza remove o sal anterior e anula hashes antigos. Opiniões com dia de coleta igual ou anterior a hoje menos 30 dias são excluídas. A limpeza roda ao receber envio válido, em visitas à raiz com waitUntil e pelo método scheduled quando houver agendador configurado. Sem tráfego nem agendador, a exclusão física pode atrasar. Validar a rotina diária, o canal de atendimento ao titular e o aviso de privacidade antes da abertura. Não há agendador D1 provisionado neste pacote.
+A revisão 3 fechou as avaliações públicas. O servidor usa convite privado e limpeza na mudança de dia, sem escrita em GET. Ver [procedimento vigente](RODADA-3.md).
 
 ### Fontes e licenças
 

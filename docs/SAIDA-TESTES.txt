@@ -162,6 +162,19 @@ ok     20 mm em 1h, baixa confiança visível em #nPlace
 ok     20 mm em 1h, baixa confiança visível em #ncHead
 ok     fora de 2 km, sem dado no mapa e no texto
 ok     tempestade isolada sem erros []
+ok     acesso ao formulário por convite = False
+ok     fragmento do convite ausente na URL compartilhável
+ok     cartão · sem sinal de chuva e medição de 5 min
+ok     cartão · próxima faixa de melhora
+ok     cartão · chuva possível nas duas horas
+ok     cartão · prioridade do aviso oficial
+ok     cartão · sem usar exemplo salvo
+ok     cartão expandido · 360 px sem excesso
+ok     transparência · sem percentual de acerto
+ok     página de teste sem erros []
+ok     acesso ao formulário por convite = True
+ok     fragmento do convite ausente na URL compartilhável
+ok     página de teste sem erros []
 
 0 falha(s)
 Saída 0
@@ -175,7 +188,10 @@ Sintético (antes/depois) 39 9 Máximo novo nas 30 posições 10
 OK: IDW, controles positivos, 30 estações + ponto sintético, 52 centros e chegada
 Saída 0
 $ node scripts/test.mjs
-OK: hash diário, 5 por origem, outra origem, sem proxy, limpeza, teto 300 com legado
+LOCAL · POST 1 · CF-Connecting-IP sintético 1 · sem convite · HTTP 403
+LOCAL · POST 2 · CF-Connecting-IP sintético 2 · sem convite · HTTP 403
+LOCAL · GET e ambos os POSTs públicos não criaram tabelas
+OK: 5 por convite, 429 independente do cabeçalho, outro convite, expurgo diário, teto 300 com legado
 OK: página, formulário, gravação, horários e leituras
 OK: 52 perfis associados ao bairro correto, população e identificação da simulação
 OK: noite, meia-noite, trovoadas e transição ao entardecer
@@ -190,7 +206,7 @@ OK: simulação local, sem chamadas ao GitHub
 Saída 0
 $ python testes/rede.py
 Chromium 133.0.6943.0 390 px · 3G lento simulado · 400 kb/s, 400 ms · sem cache ou APIs externas
-{'FCP_ms': 2712, 'load_ms': 6733, 'HTML_bytes': 307998}
+{'FCP_ms': 2744, 'load_ms': 6830, 'HTML_bytes': 312764}
 Abertura e expansão da seção · 0 pedidos de mídia
 Quiz · pedido de MP4 após clique
 Teaser · pedido de MP4 após clique

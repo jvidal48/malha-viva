@@ -5,23 +5,40 @@ import fs from 'node:fs';
 const db=new DatabaseSync(':memory:');
 const env={DB:{prepare(q){const s=db.prepare(q);return {first:()=>s.get(),run:()=>s.run(),bind:(...a)=>({run:()=>({meta:s.run(...a)})})}}}};
 const origin='https://example.org';
-async function submit(nota,texto='Teste',ip='192.0.2.1'){
+import {randomBytes,createHash} from 'node:crypto';
+const a=randomBytes(32).toString('hex'),b=randomBytes(32).toString('hex');
+env.MV_CONVITES=[a,b].map(i=>createHash('sha256').update(i).digest('hex')).join(',');
+async function submit(nota,texto='Teste',invite=a,header=''){
  const body=JSON.stringify({nota,texto,tela:'inicio',website:''});
- return (await app.fetch(new Request(origin+'/api/opiniao',{method:'POST',headers:{origin,'CF-Connecting-IP':ip,'content-type':'application/json','content-length':String(Buffer.byteLength(body))},body}),env)).status
+ return (await app.fetch(new Request(origin+'/api/opiniao',{method:'POST',headers:{origin,'X-MV-Convite':invite,'CF-Connecting-IP':header,'content-type':'application/json','content-length':String(Buffer.byteLength(body))},body}),env)).status
 }
+const before=()=>db.prepare("select count(*) n from sqlite_master where type='table'").get().n;
+await app.fetch(new Request(origin),env,{waitUntil(){throw Error('manutenção no GET')}});
+assert.equal(before(),0);
+for(const [i,input] of ['192.0.2.1','192.0.2.2'].entries()){
+ const status=await submit(5,'Teste local','',input);
+ assert.equal(status,403);
+ console.log('LOCAL · POST',i+1,'· CF-Connecting-IP sintético',i+1,'· sem convite · HTTP',status);
+}
+assert.equal(before(),0);
+console.log('LOCAL · GET e ambos os POSTs públicos não criaram tabelas');
 assert.equal(await submit(5),201);assert.equal(await submit(0),400);assert.equal(await submit(6),400);assert.equal(await submit(3,'a'.repeat(601)),400);
 assert.equal(db.prepare('select count(*) n from opinioes_v2').get().n,1);
 for(let n=1;n<5;n++)assert.equal(await submit(4),201);
-assert.equal(await submit(4),429);
-assert.equal(await submit(4,'Outra','192.0.2.2'),201);
-assert.equal(await submit(4,'Sem proxy',''),503);
+assert.equal(await submit(4,'Teste',a,'192.0.2.2'),429);
+assert.equal(await submit(4,'Outra',b),201);
+assert.equal(await submit(4,'Convite não cadastrado',randomBytes(32).toString('hex')),403);
 assert.match(db.prepare('select origem from opinioes_v2').get().origem,/^[0-9a-f]{64}$/);
 db.exec("INSERT INTO opinioes_v2(dia,origem) VALUES(date('now','-30 days'),'old'),(date('now','-1 day'),'yesterday')");
 await app.scheduled(null,env);
+assert.equal(db.prepare("SELECT count(*) n FROM opinioes_v2 WHERE origem='old'").get().n,1);
+db.exec("UPDATE manutencao SET dia=date('now','-1 day')");
+await app.scheduled(null,env);
 assert.equal(db.prepare('SELECT count(*) n FROM opinioes_v2 WHERE dia<CURRENT_DATE AND origem IS NULL').get().n,1);
+assert.equal(db.prepare("SELECT count(*) n FROM opinioes_v2 WHERE origem='old'").get().n,0);
 db.exec("WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<294) INSERT INTO opinioes(nota) SELECT 4 FROM n");
-assert.equal(await submit(4,'Outra','192.0.2.3'),429);
-console.log('OK: hash diário, 5 por origem, outra origem, sem proxy, limpeza, teto 300 com legado');
+assert.equal(await submit(4,'Outra',b),429);
+console.log('OK: 5 por convite, 429 independente do cabeçalho, outro convite, expurgo diário, teto 300 com legado');
 const html=await (await app.fetch(new Request(origin),env)).text();
 assert.equal(html,fs.readFileSync('index.html','utf8'));
 const js=html.split('<script>')[1].split('</script>')[0];new Function(js);

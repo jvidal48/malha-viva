@@ -70,6 +70,11 @@ body[data-mode=m] [data-mo]:not([data-mo~=m]),body[data-mode=e] [data-mo]:not([d
 #cmp tr>*:first-child{text-align:left}
 #cmp .chosen{background:rgba(66,155,187,.12)}
 @media(max-width:480px){#cmp>div:first-of-type{grid-template-columns:1fr!important}}
+#outCard{background:linear-gradient(110deg,#e5f6f0,#f8fcfc);border:1px solid #bedfd7;border-radius:18px;padding:clamp(15px,2vw,24px);margin:16px 0;color:#123e40}
+#outCard[data-caution=true]{background:linear-gradient(110deg,#fff5dc,#fffdf8);border-color:#eadab0}
+#outCard .kicker{flex-wrap:wrap;color:#185957}#outAnswer{font-size:clamp(1.2rem,2vw,1.6rem);display:block;margin:6px 0}
+.outGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:16px}
+.outGrid small,.outGrid b{display:block;line-height:1.55}#outCard summary{cursor:pointer;font-size:.88rem}
 </style>
 <style>
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -549,12 +554,12 @@ body .wrap{max-width:1232px;gap:14px;padding:22px 24px 60px}
 <div class="brand"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#0b5155"/><circle cx="27" cy="14" r="6" fill="#ffcd87"/><path d="M7 24q7-8 15-3t15-1M7 30q7-8 15-3t15-1M11 34q5-4 11-1t11 0" fill="none" stroke="#a4e9da" stroke-linecap="round" stroke-width="2.4"/></svg><div><h1>Malha Viva <em>2.0 BETA</em></h1><small>NITERÓI · RIO DE JANEIRO</small></div></div><label id="placePicker"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22S4 15 4 10a8 8 0 0 1 16 0c0 5-8 12-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg><select id="areaPick" aria-label="Local da previsão"><option value="-1">Niterói · Cidade</option></select></label><div class="msel" id="msel" role="group" aria-label="Modo de uso"><button type="button" data-m="m">Morador</button><button type="button" data-m="e">Empresa</button><button type="button" data-m="d">Defesa Civil</button></div>
 </header><nav class="tabs" id="tabs" aria-label="Páginas"><button data-go="inicio"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>Início</button><button data-go="previsao"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17a4 4 0 0 1 1-8 6 6 0 0 1 11 1 4 4 0 1 1 2 8H7M9 20l-1 2m6-2-1 2"/></svg>Previsão</button><button data-go="mapa"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>Mapa</button><button data-go="alertas"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4"/></svg>Alertas</button><button data-go="vento"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h10a3 3 0 1 1-3 3"/></svg>Vento</button><button data-go="relatorio"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5ZM14 2v6h5M9 12h6m-6 4h6"/></svg>Relatório</button><button data-go="dados"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg>Dados</button></nav>
 <div id="tools"><details id="mode"><summary><span class="dot" id="dot"></span><span id="brief" role="status">Consultando fontes…</span></summary><span id="modeTxt"></span><span id="lastCheck"></span>Horários de Brasília · Centro de Niterói</details>
-<div class="actions"><button id="retry" class="mbtn"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M20 10a8.2 8.2 0 0 0-15-3M4 14a8.2 8.2 0 0 0 15 3"/></svg>Atualizar</button><button id="share" class="mbtn"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0M8 11l7-5M8 13l7 5"/></svg>Compartilhar</button><button id="rate" class="mbtn"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H9l-6 4ZM7 9h10m-10 4h6"/></svg>Avaliar</button></div></div>
+<div class="actions"><button id="retry" class="mbtn"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M20 10a8.2 8.2 0 0 0-15-3M4 14a8.2 8.2 0 0 0 15 3"/></svg>Atualizar</button><button id="share" class="mbtn"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0M8 11l7-5M8 13l7 5"/></svg>Compartilhar</button><button id="rate" hidden style="display:none" class="mbtn"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H9l-6 4ZM7 9h10m-10 4h6"/></svg>Avaliar</button></div></div>
 <dialog id="opinion" aria-labelledby="rateTitle">
 <form id="rateForm">
 <h2 id="rateTitle">Como foi usar o Malha Viva?</h2>
 <label>Sua nota<select name="nota" required><option value="">Escolha de 1 a 5</option><option value="5">5 · Excelente</option><option value="4">4 · Bom</option><option value="3">3 · Regular</option><option value="2">2 · Ruim</option><option value="1">1 · Muito ruim</option></select></label>
-<p class="sub">Privacidade (LGPD) · Usamos sua avaliação para melhorar o Malha Viva. Não inclua nome, contato, endereço ou dados pessoais. A opinião vence em 30 dias. Para evitar abuso, usamos um código da conexão que muda diariamente (UTC). Removemos os dados vencidos no próximo acesso ou manutenção.</p><label>O que podemos melhorar? (opcional)<textarea maxlength="600" name="texto" rows="4" placeholder="Conte o que funcionou ou onde teve dificuldade."></textarea></label>
+<p class="sub">Privacidade (LGPD) · Usamos sua avaliação para melhorar o Malha Viva. Não inclua nome, contato, endereço ou dados pessoais. Opinião guardada por 30 dias. Identificador do convite pseudonimizado por até 1 dia; depois apagamos a origem na limpeza diária (UTC).</p><label>O que podemos melhorar? (opcional)<textarea maxlength="600" name="texto" rows="4" placeholder="Conte o que funcionou ou onde teve dificuldade."></textarea></label>
 <input hidden name="website" tabindex="-1" autocomplete="off">
 <p class="sub">A equipe recebe sua nota, comentário, data e a tela avaliada. Evite dados pessoais. Este canal não atende emergências.</p>
 <div class="actions"><button class="mbtn" id="sendScore">Enviar avaliação</button><button class="mbtn" type="button" id="dismiss">Fechar</button></div>
@@ -582,6 +587,16 @@ body .wrap{max-width:1232px;gap:14px;padding:22px 24px 60px}
 <h2 id="hn" style="margin-bottom:0">Agora em Niterói</h2>
 <div id="areaNotice" role="status" hidden></div><div id="illustration"><div class="hero" id="hero"></div><button type="button" id="areaMap">Explorar bairros ↗</button></div>
 <div class="tri" id="tri"></div>
+<article id="outCard" aria-labelledby="outTitle">
+<div><div class="kicker" id="outTitle">Posso sair agora? · <span id="outArea"></span></div>
+<strong id="outAnswer">Consultando o bairro…</strong>
+<button id="outPick" class="mbtn" type="button">Selecionar bairro</button></div>
+<div id="outDetails" hidden>
+<div class="outGrid"><div><small>Última hora · Defesa Civil de Niterói</small><b id="outGauge"></b></div>
+<div><small>Próximas 2 h · modelo Open-Meteo</small><b id="outForecast"></b></div></div>
+<p class="sub"><b id="outConfidence"></b> · Orientação experimental sobre chuva. Não garante segurança. <button class="mbtn" data-go="alertas">Ver alertas</button></p>
+<details><summary>Como interpretar</summary>O pluviômetro mais próximo em até 2 km do centro pode ficar em outro bairro. Consideramos também os demais pontos nesse raio. Os horários indicam o fim de cada faixa do modelo que toca nas próximas duas horas, inclusive faixas parciais. As chances não se somam. A confiança descreve a cobertura local, sem medir a precisão do modelo. Avisos oficiais prevalecem.</details>
+</div></article>
 <button id="brLink" data-go="previsao"><svg viewBox="0 0 190 172" aria-hidden="true" class="mini">
 <defs><linearGradient id="porcelain2" x2=".25" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#ddfcfa"/><stop offset="1" stop-color="#6cc7c7"/></linearGradient><linearGradient id="lens2" x2=".3" y2="1"><stop stop-color="#247783"/><stop offset=".6" stop-color="#0b3648"/><stop offset="1" stop-color="#041e30"/></linearGradient></defs>
 <g fill="none" stroke="#7deae4"><circle cx="95" cy="86" r="78" opacity=".3" stroke-dasharray="2 6"/><circle cx="95" cy="86" r="65" opacity=".22"/><ellipse cx="95" cy="149" rx="36" ry="5" opacity=".6"/></g>
@@ -633,6 +648,7 @@ body .wrap{max-width:1232px;gap:14px;padding:22px 24px 60px}
 <div id="ask" role="group" aria-label="Pergunte à Brisa"><button data-q="rain">Vai chover?</button><button data-q="gap">Quando sair?</button><button data-q="temp">Vai fazer calor?</button><button data-q="wind">E o vento?</button></div>
 <small id="brMeta"></small></div></article>
 <div id="forecastDock"></div>
+<article class="card" id="transparency"><h3>Transparência da previsão</h3><p>Coletando dados desde 10/12/2026 · horário de Brasília</p><p class="sub">Há intervalos sem coleta. Só publicaremos resultados após verificar 14 dias de coleta contínua e comparar previsões com medições.</p></article>
 <details id="lab"><summary>Mapa experimental de chuva e imagens de satélite</summary>
 <div class="kicker"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17a4 4 0 0 1 1-8 6 6 0 0 1 11 1 4 4 0 1 1 2 8H7M9 20l-1 2m6-2-1 2"/></svg>Previsão · até 2 horas</div><h2 id="hnc">Chuva a caminho <span class="pill lg" style="text-transform:none">experimental</span></h2>
 <p class="sub">Estimativa experimental da última hora. Até 300 m vale o ponto mais próximo. Raio de 2 km. Pontilhado indica baixa confiança, 1 estação ou leituras divergentes. Cor sólida indica concordância de ao menos duas estações. Listras indicam área sem dado. O deslocamento pelo vento não é radar nem alerta oficial.</p>
@@ -872,8 +888,15 @@ svg text{fill:var(--mute);font-family:var(--mono);font-size:11px}
 <p class="sub" style="margin-top:10px" id="liveHow">Para ver os dados ao vivo, baixe este arquivo e abra no navegador do computador: fora do ambiente publicado, as chamadas às APIs funcionam e a página troca o retrato pelo dado atual.</p>
 </section>
 
-<footer class="fineprint">Malha Viva · Beta independente. Consulte os alertas oficiais da Defesa Civil. Horários de Brasília.</footer></div>
+<footer class="fineprint">Malha Viva · Projeto experimental sem fins lucrativos<br>
+Pluviômetros e estágio · Defesa Civil de Niterói · Previsões adaptadas de <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).<br> Consulte os alertas oficiais da Defesa Civil. Horários de Brasília.</footer></div>
 <script>
+const privateInvite=(()=>{
+ const match=/^#avaliar=([0-9a-f]{64})$/.exec(location.hash);
+ if(!match||location.protocol!=='https:')return '';
+ history.replaceState(null,'',location.pathname+location.search);
+ return match[1];
+})();
 // Retrato verificado em 09/12/2026 (Open-Meteo, grade 22,882 S 43,076 O). Usado quando a chamada ao vivo falha.
 const SNAP={at:'2026-12-09',
 fc:{"time":["2026-12-02","2026-12-03","2026-12-04","2026-12-05","2026-12-06","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-12","2026-12-13","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18"],"p":[8.4,13.7,0.9,7.6,8.8,16.9,0,0,0.2,0.2,3.2,6.8,0.1,3.6,18.6,33.6,3],"tmax":[35.1,25.5,24.1,25,22.9,29.2,29.3,29,32.3,34.6,31.2,28.6,31.7,33.8,28.5,23.4,25.2],"tmin":[23,20.5,20,19.5,19.3,20.3,21.3,21.2,22.5,24.1,23.8,23.7,23.2,24.2,22.1,19.5,19.5],"gust":[39.2,41,33.8,23.8,29.5,25.9,35.6,43.9,28.4,29.2,34.2,41.4,40.3,30.6,40.7,40.7,24.8],"prob":[82,100,75,100,100,100,16,41,45,69,54,63,45,53,89,90,60]},
@@ -1421,7 +1444,48 @@ function showPg(p,noHash){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();showPg(b.getAttribute('data-go'));}});
 
+function outingAdvice({warning,verified,mm,confident,bins}){
+ if(warning)return 'Consulte os alertas antes de sair';
+ if(!bins.length||mm==null)return 'Dados insuficientes para orientar';
+ if(bins.some(b=>[95,96,99].includes(b.code)))return 'Há previsão de trovoadas. Consulte os alertas';
+ if(!verified)return 'Confira os avisos oficiais antes de sair';
+ const wet=b=>b.mm>0||b.pp>=40;
+ const clear=b=>b.mm===0&&b.pp<20;
+ if(confident&&wet(bins[0])&&bins.slice(1).every(clear))return 'Melhor esperar até '+bins[0].end+' e conferir de novo';
+ if(mm>0||bins.some(b=>!clear(b)))return 'Leve guarda-chuva';
+ return confident?'Sim, pela previsão de chuva':'Poucos dados locais. Confira antes de sair';
+}
+function renderOuting(){
+ const i=home.area,B=mapGeo().bairros[i],W=home.local,now=Date.now();
+ const put=(id,v)=>$(id).textContent=v;
+ const card=$('outCard');
+ if(!B){put('outAnswer','Escolha seu bairro');put('outArea','Niterói');$('outPick').hidden=false;$('outDetails').hidden=true;return}
+ $('outPick').hidden=true;$('outDetails').hidden=false;put('outArea',B.name);
+ const points=stationPts().map(q=>({...q,d:Math.hypot((B.cx-q.lon)*KX*111.32,(B.cy-q.lat)*111.32)})).filter(q=>q.d<=IDW.radius).sort((a,b)=>a.d-b.d);
+ const q=points[0],estimate=idw(points,B.cx,B.cy);
+ const timely=!!q&&points.every(p=>now-p.at<=AGE_CFG.pluv.atual*60000);
+ const confident=timely&&estimate.confidence==='normal'&&(points.every(p=>p.v===0)||points.every(p=>p.v>0));
+ put('outGauge',q?f1(q.v)+' mm · '+q.n+' · '+ageTxt((now-q.at)/60000):'Sem dado em até 2 km do centro');
+ const hour=3600000,start=Math.floor(now/hour)*hour,bins=[];
+ if(W?.live&&Math.floor(W.stamp/hour)*hour===start&&now-W.stamp<hour&&W.stamp<=now){
+  for(let j=1;j<=Math.ceil((now+2*hour-start)/hour);j++){
+   const pp=W.h.pp[j],mm=W.h.mm[j],code=W.h.code[j];
+   if(![pp,mm,code].every(Number.isFinite)||pp<0||pp>100||mm<0){bins.length=0;break}
+   const end=new Date(start+j*hour).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
+   bins.push({pp,mm,code,end});
+  }
+ }
+ put('outForecast',bins.length?bins.map(b=>b.end+' · '+b.pp+'%').join('  /  '):'Previsão local indisponível');
+ const warning=(ALIVE&&ALERTS.some(a=>a.today))||(G.stageLive&&!/^(vigilância|vigilancia|normal)$/i.test(G.stage.trim()));
+ const verified=G.stageLive&&ALIVE&&!checking&&now-last<15*60000;
+ const answer=outingAdvice({warning,verified,mm:q?Math.max(...points.map(p=>p.v)):null,confident,bins});
+ put('outAnswer',answer);
+ put('outConfidence',!q||!bins.length?'Confiança indisponível':!timely?'Baixa confiança · leitura atrasada':!confident?(points.length===1?'Baixa confiança · 1 estação':'Baixa confiança · leituras divergentes'):'Confiança local normal · estações concordam');
+ card.dataset.caution=String(Boolean(warning||!verified||!confident));
+}
+
 function renderNow(){
+ renderOuting();
  const WX=currentHome();weekPanel(WX);
  const rows=G.rows.filter(r=>has(r[1])&&(!G.live||mapRainUsable(r,true))),rn=rows.filter(r=>r[1]>0);
  const el=$('nowRain');
@@ -1949,7 +2013,7 @@ function renderNcHead(){
   h='<label for="ncB" style="font-weight:600;font-size:.88rem">Seu bairro</label> <select id="ncB" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)">'+g.bairros.map((b,i)=>'<option value="'+i+'"'+(i===NC.bi?' selected':'')+'>'+b.name+'</option>').join('')+'</select>'
    +'<p class="big">'+g.bairros[NC.bi].name+': '+sent+'</p><p class="sub" style="margin:0">'+(reliableBase()?'Base de '+G.at.slice(11,16)+' · Vento de '+dirName(sv.dir)+' a '+f1(sv.spd)+' km/h.':'A projeção requer duas estações com chuva e dados de vento.')+'</p>'+context+stale;
  }else if(MODE==='e'){
-  h='<p class="big">'+sg.now.length+' bairro(s) com chuva na última hora · '+sg.com.filter(x=>x.eta<=60).length+' com chegada estimada em até 60 min</p><p class="sub" style="margin:0">Use a aba <b>Relatório</b> para gerar o texto por bairro, com fonte, hora e limitações. O quadro de acerto abaixo mostra quanto a estimativa se confirmou neste navegador.</p>'+stale;
+  h='<p class="big">'+sg.now.length+' bairro(s) com chuva na última hora · '+sg.com.filter(x=>x.eta<=60).length+' com chegada estimada em até 60 min</p><p class="sub" style="margin:0">Use a aba <b>Relatório</b> para gerar o texto por bairro, com fonte, hora e limitações. A validação continua em andamento.</p>'+stale;
  }else{
   const top=sg.com.slice(0,5).map(x=>'<li><b>'+x.name+'</b>: chegada em cerca de '+x.eta+' min (confiança '+confOf(x).l+')</li>').join('');
   h='<p class="big">'+sg.now.length+' bairro(s) com chuva na última hora · '+sg.com.length+' com possível chegada em até 2 h</p>'+(top?'<ol style="margin:0;padding-left:20px">'+top+'</ol>':'<p class="sub" style="margin:0">Nenhum bairro com chegada estimada nas próximas 2 h.</p>')+stale;
@@ -2028,11 +2092,7 @@ function btEval(){
  if(ch){btSave(a);try{localStorage.setItem(BTS_KEY,JSON.stringify(S));}catch(e){}}
 }
 function renderNcBt(){
- const S=btStat(),ev=S.hit+S.miss,al=S.hit+S.fa;
- let h='<h3>Quanto a estimativa acertou (neste navegador)</h3>';
- if(ev+S.fa===0)h+='<p class="sub">Ainda coletando. Com o app aberto, dados recentes e suporte espacial suficiente, o navegador guarda a previsão de chegada por estação e, cerca de 1 hora depois, compara com o que o pluviômetro mediu. Só entram estações que estavam secas no momento da previsão.</p>';
- else h+='<table><tr><th>Chuvas que chegaram</th><td class="mono">'+S.hit+' previstas de '+ev+' ('+(ev?Math.round(S.hit/ev*100):0)+'%)</td></tr><tr><th>Avisos que se confirmaram</th><td class="mono">'+S.hit+' de '+al+' ('+(al?Math.round(S.hit/al*100):0)+'%)</td></tr><tr><th>Chuvas não previstas</th><td class="mono">'+S.miss+'</td></tr><tr><th>Alarmes falsos</th><td class="mono">'+S.fa+'</td></tr></table><p class="sub" style="margin:6px 0 0">Amostra pequena não prova precisão. O histórico fica só neste navegador; para um número confiável é preciso deixar o app rodando por semanas.</p>';
- $('ncBt').innerHTML=h;
+ $('ncBt').textContent='Validação em andamento. Consulte Transparência da previsão.';
 }
 /* ===== Satélite (NASA GIBS): contexto de nuvens, sob demanda ===== */
 const SAT={at:null,err:'',busy:false};
@@ -2252,6 +2312,7 @@ $('days').onclick=e=>{const b=e.target.closest('[data-day]');if(b)planDay(+b.dat
 $('backHours').onclick=()=>planDay(-1);
 $('metrics').onclick=e=>{const b=e.target.closest('button');if(!b)return;home.metric=b.dataset.kind;question=home.metric;dayLine()};
 
+let checking=false,last=0;
 setLocation();
 renderNow(); renderAlerts(); renderWindTrend(); showPg((location.hash||'').slice(1)||'inicio',true); renderControls(); renderForecast(); renderHist(); renderGauges(); initMap(); renderReport(); (()=>{let m='m';try{m=localStorage.getItem('mv_mode')||'m';}catch(e){}setMode(m);})();
 document.querySelectorAll('#msel button').forEach(b=>b.addEventListener('click',()=>setMode(b.getAttribute('data-m'))));
@@ -2262,7 +2323,7 @@ $('relPrintBtn').addEventListener('click',()=>{try{window.print();}catch(e){}});
 $('relCopy').addEventListener('click',async()=>{let ok=false;try{await navigator.clipboard.writeText(RELTXT);ok=true;}catch(e){try{const ta=document.createElement('textarea');ta.value=RELTXT;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e2){}}$('relMsg').textContent=ok?'Texto copiado.':'Não foi possível copiar; selecione o texto do relatório manualmente.';});
 const clock=()=>new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
 const initial={WX,WIND,BWX,W72,G72,W72T0};
-let checking=false,last=0;
+
 function renderStatus(){
  const measured=G.rows.filter(r=>has(r[1]));
  const recent=measured.filter(freshGauge).length;
@@ -2285,15 +2346,16 @@ async function updateData(){
  checking=true;$('retry').disabled=true;$('lastCheck').textContent='Consultando fontes…';
  const jobs=[loadArea(true),tryGauges(),tryWind(),tryAlerts(),tryLive(),tryBwx(),tryNowcast()];
  await Promise.allSettled(jobs.map(job=>job.finally(repaint)));
- last=Date.now();checking=false;renderStatus();
+ last=Date.now();checking=false;renderStatus();renderOuting();
  $('lastCheck').textContent='Consulta às '+clock()+' · atualização a cada 10 min';
  setTimeout(()=>{$('retry').disabled=false},30000);
 }
+$('outPick').onclick=()=>{$('areaPick').focus();$('areaPick').scrollIntoView({block:'center'})};
 $('retry').onclick=updateData;
 setInterval(()=>{if(!document.hidden&&(Date.now()-last>=600000||home.local&&new Date(home.local.stamp).getUTCHours()!==new Date().getUTCHours()&&Date.now()-last>120000))updateData()},30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&NC.play)stopMotion();if(!document.hidden&&Date.now()-last>=600000)updateData()});
 window.addEventListener('online',updateData);
-function refreshAges(){if(G.live&&!document.hidden)repaint()}
+function refreshAges(){if(!document.hidden){if(G.live)repaint();else renderOuting()}}
 setInterval(refreshAges,60000);
 document.addEventListener('visibilitychange',refreshAges);
 $('share').onclick=async()=>{
@@ -2301,13 +2363,15 @@ $('share').onclick=async()=>{
  else{await navigator.clipboard.writeText(location.href);$('share').textContent='Link copiado';setTimeout(()=>$('share').innerHTML='<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0M8 11l7-5M8 13l7 5"/></svg>Compartilhar',2500)}}
  catch(e){if(e.name!=='AbortError')prompt('Copie o link da página',location.href)}
 };
+if(privateInvite){$('rate').hidden=false;$('rate').style.removeProperty('display')}
 $('rate').onclick=()=>{$('response').textContent='';$('opinion').showModal()};
 $('dismiss').onclick=()=>$('opinion').close();
 $('rateForm').onsubmit=async e=>{
- e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f));
+ e.preventDefault();if(!privateInvite)return;const f=e.currentTarget,d=Object.fromEntries(new FormData(f));
  d.nota=Number(d.nota);d.tela=document.querySelector('[data-pg]:not([hidden])').dataset.pg;
  $('sendScore').disabled=true;$('response').textContent='Enviando…';
- try{const res=await fetch('/api/opiniao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),signal:AbortSignal.timeout(12000)});
+ try{const res=await fetch('/api/opiniao',{method:'POST',headers:{'Content-Type':'application/json','X-MV-Convite':privateInvite},body:JSON.stringify(d),signal:AbortSignal.timeout(12000)});
+ if(res.status===403){$('response').textContent='Convite indisponível ou revogado.';return}
  if(res.status===429){$('response').textContent='Limite diário alcançado. Tente amanhã.';return}
  if(res.status!==201)throw Error();
  f.reset();$('response').textContent='Avaliação recebida. Obrigado por ajudar!';
@@ -2315,6 +2379,7 @@ $('rateForm').onsubmit=async e=>{
  finally{$('sendScore').disabled=false}
 };
 repaint();updateData();
+if(privateInvite)$('rate').click();
 const player=$('clipPlayer');
 document.querySelectorAll('[data-clip]').forEach(btn=>btn.onclick=()=>{
  const dir=location.protocol==='file:'?(location.pathname.includes('/dist/client/')?'midia/':'web/midia/'):'/midia/';
