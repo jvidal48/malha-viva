@@ -1,0 +1,197 @@
+$ bash scripts/build.sh
+Built /workspace/scratch/716e8f593532/integrado/dist
+Saída 0
+$ node scripts/validate-artifact.mjs
+Artifact is valid ESM and exports default.fetch
+Saída 0
+$ python -m unittest ponte/test_coleta.py
+.........::notice::vento_altitude degradado: 1 nova(s) tentativa(s)
+.::warning::modelos indisponível: HTTPError: HTTP Error 429: Too Many Requests
+.::notice::cemaden_rj degradado: 2 de 4 estações sem leitura
+.::warning::avisos_inmet indisponível: URLError: <urlopen error timeout>
+...
+----------------------------------------------------------------------
+Ran 15 tests in 0.009s
+
+OK
+Saída 0
+$ python testes/test_app.py
+ok     misto: pluviômetros ao vivo
+ok     misto: estações em uso ['Morro do Estado', 'Maceió', 'Cavalão', 'Itaipú']
+ok     misto: Caramujo (90 min) fica como vencida, à parte
+ok     misto: Sapê (7 h) e estação de teste descartadas (2)
+ok     misto: nulo continua nulo [None, 3, None]
+ok     misto: zero legítimo continua zero
+ok     misto: estação sem valor de 1 h fora da interpolação
+ok     misto: estação vencida fora da interpolação
+ok     misto: zero legítimo entra na interpolação como 0
+ok     misto: Início fala em última hora (2 de 3: Morro do Estado e Maceió; Itaipú sem valor não conta)
+ok     misto: Início não afirma 'chovendo agora'
+ok     misto: quadro Agora (Chuva registrada na última hora em 2 de 3 estações. Mais for)
+ok     misto: tabela mostra — para valor ausente
+ok     misto: tabela mostra idade e classe das leituras
+ok     misto: tabela mostra a idade de cada leitura
+ok     misto: chegada usa 'última hora' (17 bairros)
+ok     misto: chegada marcada como experimental
+ok     misto: relatório sem NaN e com 'última hora'
+ok     misto 1100px: aba inicio mostra só a própria seção (['inicio'])
+ok     misto 1100px: aba inicio sem rolagem lateral (0px)
+ok     misto 1100px: aba previsao mostra só a própria seção (['previsao'])
+ok     misto 1100px: aba previsao sem rolagem lateral (0px)
+ok     misto 1100px: aba mapa mostra só a própria seção (['mapa'])
+ok     misto 1100px: aba mapa sem rolagem lateral (0px)
+ok     misto 1100px: aba alertas mostra só a própria seção (['alertas'])
+ok     misto 1100px: aba alertas sem rolagem lateral (0px)
+ok     misto 1100px: aba vento mostra só a própria seção (['vento'])
+ok     misto 1100px: aba vento sem rolagem lateral (0px)
+ok     misto 1100px: aba relatorio mostra só a própria seção (['relatorio'])
+ok     misto 1100px: aba relatorio sem rolagem lateral (0px)
+ok     misto 1100px: aba dados mostra só a própria seção (['dados', 'dados', 'dados', 'dados', 'dados'])
+ok     misto 1100px: aba dados sem rolagem lateral (0px)
+ok     misto 1100px: sem erro de página []
+ok     misto 360px: aba inicio mostra só a própria seção (['inicio'])
+ok     misto 360px: aba inicio sem rolagem lateral (0px)
+ok     misto 360px: aba previsao mostra só a própria seção (['previsao'])
+ok     misto 360px: aba previsao sem rolagem lateral (0px)
+ok     misto 360px: aba mapa mostra só a própria seção (['mapa'])
+ok     misto 360px: aba mapa sem rolagem lateral (0px)
+ok     misto 360px: aba alertas mostra só a própria seção (['alertas'])
+ok     misto 360px: aba alertas sem rolagem lateral (0px)
+ok     misto 360px: aba vento mostra só a própria seção (['vento'])
+ok     misto 360px: aba vento sem rolagem lateral (0px)
+ok     misto 360px: aba relatorio mostra só a própria seção (['relatorio'])
+ok     misto 360px: aba relatorio sem rolagem lateral (0px)
+ok     misto 360px: aba dados mostra só a própria seção (['dados', 'dados', 'dados', 'dados', 'dados'])
+ok     misto 360px: aba dados sem rolagem lateral (0px)
+ok     misto 360px: sem erro de página []
+ok     misto 768px: aba inicio mostra só a própria seção (['inicio'])
+ok     misto 768px: aba inicio sem rolagem lateral (0px)
+ok     misto 768px: aba previsao mostra só a própria seção (['previsao'])
+ok     misto 768px: aba previsao sem rolagem lateral (0px)
+ok     misto 768px: aba mapa mostra só a própria seção (['mapa'])
+ok     misto 768px: aba mapa sem rolagem lateral (0px)
+ok     misto 768px: aba alertas mostra só a própria seção (['alertas'])
+ok     misto 768px: aba alertas sem rolagem lateral (0px)
+ok     misto 768px: aba vento mostra só a própria seção (['vento'])
+ok     misto 768px: aba vento sem rolagem lateral (0px)
+ok     misto 768px: aba relatorio mostra só a própria seção (['relatorio'])
+ok     misto 768px: aba relatorio sem rolagem lateral (0px)
+ok     misto 768px: aba dados mostra só a própria seção (['dados', 'dados', 'dados', 'dados', 'dados'])
+ok     misto 768px: aba dados sem rolagem lateral (0px)
+ok     misto 768px: sem erro de página []
+ok     misto 1920px: aba inicio mostra só a própria seção (['inicio'])
+ok     misto 1920px: aba inicio sem rolagem lateral (0px)
+ok     misto 1920px: aba previsao mostra só a própria seção (['previsao'])
+ok     misto 1920px: aba previsao sem rolagem lateral (0px)
+ok     misto 1920px: aba mapa mostra só a própria seção (['mapa'])
+ok     misto 1920px: aba mapa sem rolagem lateral (0px)
+ok     misto 1920px: aba alertas mostra só a própria seção (['alertas'])
+ok     misto 1920px: aba alertas sem rolagem lateral (0px)
+ok     misto 1920px: aba vento mostra só a própria seção (['vento'])
+ok     misto 1920px: aba vento sem rolagem lateral (0px)
+ok     misto 1920px: aba relatorio mostra só a própria seção (['relatorio'])
+ok     misto 1920px: aba relatorio sem rolagem lateral (0px)
+ok     misto 1920px: aba dados mostra só a própria seção (['dados', 'dados', 'dados', 'dados', 'dados'])
+ok     misto 1920px: aba dados sem rolagem lateral (0px)
+ok     misto 1920px: sem erro de página []
+ok     misto 390px: aba inicio mostra só a própria seção (['inicio'])
+ok     misto 390px: aba inicio sem rolagem lateral (0px)
+ok     misto 390px: aba previsao mostra só a própria seção (['previsao'])
+ok     misto 390px: aba previsao sem rolagem lateral (0px)
+ok     misto 390px: aba mapa mostra só a própria seção (['mapa'])
+ok     misto 390px: aba mapa sem rolagem lateral (0px)
+ok     misto 390px: aba alertas mostra só a própria seção (['alertas'])
+ok     misto 390px: aba alertas sem rolagem lateral (0px)
+ok     misto 390px: aba vento mostra só a própria seção (['vento'])
+ok     misto 390px: aba vento sem rolagem lateral (0px)
+ok     misto 390px: aba relatorio mostra só a própria seção (['relatorio'])
+ok     misto 390px: aba relatorio sem rolagem lateral (0px)
+ok     misto 390px: aba dados mostra só a própria seção (['dados', 'dados', 'dados', 'dados', 'dados'])
+ok     misto 390px: aba dados sem rolagem lateral (0px)
+ok     misto 390px: sem erro de página []
+ok     misto 1366px: aba inicio mostra só a própria seção (['inicio'])
+ok     misto 1366px: aba inicio sem rolagem lateral (0px)
+ok     misto 1366px: aba previsao mostra só a própria seção (['previsao'])
+ok     misto 1366px: aba previsao sem rolagem lateral (0px)
+ok     misto 1366px: aba mapa mostra só a própria seção (['mapa'])
+ok     misto 1366px: aba mapa sem rolagem lateral (0px)
+ok     misto 1366px: aba alertas mostra só a própria seção (['alertas'])
+ok     misto 1366px: aba alertas sem rolagem lateral (0px)
+ok     misto 1366px: aba vento mostra só a própria seção (['vento'])
+ok     misto 1366px: aba vento sem rolagem lateral (0px)
+ok     misto 1366px: aba relatorio mostra só a própria seção (['relatorio'])
+ok     misto 1366px: aba relatorio sem rolagem lateral (0px)
+ok     misto 1366px: aba dados mostra só a própria seção (['dados', 'dados', 'dados', 'dados', 'dados'])
+ok     misto 1366px: aba dados sem rolagem lateral (0px)
+ok     misto 1366px: sem erro de página []
+ok     vencido: nenhuma leitura nas estimativas {'live': True, 'n': 0, 'old': 2, 'pts': 0}
+ok     vencido: relatório sem NaN
+ok     vencido 1100px: aba inicio mostra só a própria seção (['inicio'])
+ok     vencido 1100px: aba inicio sem rolagem lateral (0px)
+ok     vencido 1100px: aba previsao mostra só a própria seção (['previsao'])
+ok     vencido 1100px: aba previsao sem rolagem lateral (0px)
+ok     vencido 1100px: aba mapa mostra só a própria seção (['mapa'])
+ok     vencido 1100px: aba mapa sem rolagem lateral (0px)
+ok     vencido 1100px: aba alertas mostra só a própria seção (['alertas'])
+ok     vencido 1100px: aba alertas sem rolagem lateral (0px)
+ok     vencido 1100px: aba vento mostra só a própria seção (['vento'])
+ok     vencido 1100px: aba vento sem rolagem lateral (0px)
+ok     vencido 1100px: aba relatorio mostra só a própria seção (['relatorio'])
+ok     vencido 1100px: aba relatorio sem rolagem lateral (0px)
+ok     vencido 1100px: aba dados mostra só a própria seção (['dados', 'dados', 'dados', 'dados', 'dados'])
+ok     vencido 1100px: aba dados sem rolagem lateral (0px)
+ok     vencido 1100px: sem erro de página []
+ok     fora do ar: usa o retrato salvo
+ok     fora do ar: avisa que é retrato
+ok     fora do ar 390px: aba inicio mostra só a própria seção (['inicio'])
+ok     fora do ar 390px: aba inicio sem rolagem lateral (0px)
+ok     fora do ar 390px: aba previsao mostra só a própria seção (['previsao'])
+ok     fora do ar 390px: aba previsao sem rolagem lateral (0px)
+ok     fora do ar 390px: aba mapa mostra só a própria seção (['mapa'])
+ok     fora do ar 390px: aba mapa sem rolagem lateral (0px)
+ok     fora do ar 390px: aba alertas mostra só a própria seção (['alertas'])
+ok     fora do ar 390px: aba alertas sem rolagem lateral (0px)
+ok     fora do ar 390px: aba vento mostra só a própria seção (['vento'])
+ok     fora do ar 390px: aba vento sem rolagem lateral (0px)
+ok     fora do ar 390px: aba relatorio mostra só a própria seção (['relatorio'])
+ok     fora do ar 390px: aba relatorio sem rolagem lateral (0px)
+ok     fora do ar 390px: aba dados mostra só a própria seção (['dados', 'dados', 'dados', 'dados', 'dados'])
+ok     fora do ar 390px: aba dados sem rolagem lateral (0px)
+ok     fora do ar 390px: sem erro de página []
+ok     20 mm em 1h, baixa confiança visível em #nPlace
+ok     20 mm em 1h, baixa confiança visível em #ncHead
+ok     fora de 2 km, sem dado no mapa e no texto
+ok     tempestade isolada sem erros []
+
+0 falha(s)
+Saída 0
+$ node testes/idw.mjs
+[
+  [ 'Travessa Beltrão', 38, 10 ],
+  [ 'Morro do Bumba', 35, 7 ],
+  [ 'Pé Pequeno', 33, 9 ]
+]
+Sintético (antes/depois) 39 9 Máximo novo nas 30 posições 10
+OK: IDW, controles positivos, 30 estações + ponto sintético, 52 centros e chegada
+Saída 0
+$ node scripts/test.mjs
+OK: hash diário, 5 por origem, outra origem, sem proxy, limpeza, teto 300 com legado
+OK: página, formulário, gravação, horários e leituras
+OK: 52 perfis associados ao bairro correto, população e identificação da simulação
+OK: noite, meia-noite, trovoadas e transição ao entardecer
+OK: sete dias, virada de data, validade, modelos incompletos e chuva zero
+OK: Brisa, quatro perguntas, horas passadas, fim do dia e dados ausentes
+OK: cinco camadas, rajada ≠ vento médio, zero ≠ ausente, chuva histórica e INMET indisponível
+OK: escalas do mapa, vento médio, umidade e intervalos estreitos de temperatura
+OK: limites de idade, 24 h isolado, descarte total e deduplicação
+Saída 0
+$ node ponte/disparador/test.mjs
+OK: simulação local, sem chamadas ao GitHub
+Saída 0
+$ python testes/rede.py
+Chromium 133.0.6943.0 390 px · 3G lento simulado · 400 kb/s, 400 ms · sem cache ou APIs externas
+{'FCP_ms': 2712, 'load_ms': 6733, 'HTML_bytes': 307998}
+Abertura e expansão da seção · 0 pedidos de mídia
+Quiz · pedido de MP4 após clique
+Teaser · pedido de MP4 após clique
+Saída 0

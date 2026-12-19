@@ -11,3 +11,6 @@ __pycache__/
 # notas de trabalho: ficam só no computador
 CLAUDE.md
 HANDOFF.md
+
+dist/
+*.pyc

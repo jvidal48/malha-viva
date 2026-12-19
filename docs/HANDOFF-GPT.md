@@ -1,0 +1,40 @@
+# Malha Viva • Handoff de revisão de 19/12/2026
+
+A fonte oficial é o [GitHub, branch integrado](https://github.com/jvidal48/malha-viva/tree/integrado) para auditoria. Base da main preservada em a9a1266. O chatgpt.site continua como demonstração anterior. Não houve implantação pública, alteração na main, criação de credenciais, operação no banco real nem ativação do Google.
+
+## Alterações desta rodada
+
+1. **index.html e testes/idw.mjs**. 1/d³ até 2 km, ponto mais próximo até 300 m, corte de 0,5 mm para classificação. Uma estação informa todo o raio com baixa confiança. Duas leituras que apoiam a classe estimada dão confiança normal. Divergência sem apoio duplo é mostrada com baixa confiança. Pontilhado, rótulo do bairro, perfil e relatório explicitam a estimativa. Sem cobertura resulta em nulo e listras. A medição por zona segue independente. A chegada experimental não transporta uma leitura isolada.
+2. **worker/index.js, scripts/test.mjs e formulário**. Hash diário com sal no D1, quota de cinco por conexão e 300 global no dia UTC, incluindo legado. Limites avaliados na própria instrução de inserção. Aviso de finalidade e retenção, tratamento de 429 e limpeza de opiniões após 30 dias. SQLite local exercitado. Não há garantia de região física ou de limpeza pontual sem agendamento. Ver [condições de operação](DECISOES-TECNICAS.md).
+3. **ponte/disparador/Code.gs**. Versão 2026-03-10 verificada e preservada. O [roteiro](ATIVAR-COLETOR.md) cobre restrição ao repositório, expiração de 90 dias, teste, instalação e revogação. O teste do disparador é simulado.
+4. **index.html, web/midia e testes/rede.py**. O ZIP anterior continha dois MP4 de 3.438.353 bytes somados, sem player na página. A seção de demonstração só atribui src e capa ao clicar. As duas capas passaram de 631.718 a 85.169 bytes. A foto WebP foi redimensionada e recomprimida. HTML final com 307.998 bytes. Uma execução a 390 px, servidor HTTP local sem compressão e HTTPS externo bloqueado, 400 kb/s e 400 ms de latência, registrou primeira pintura de conteúdo em 2,712 s e load em 6,733 s. Zero requisições de mídia ao abrir ou expandir. Cada botão solicitou seu MP4. O teste verifica as requisições, sem avaliar decodificação ou tempo real de APIs.
+5. **index.html, prototipos e README.md**. Faixa de origem visível, identificação do modelo de vento e exemplos, vídeos de demonstração e aviso de protótipo. Comparação histórica continua datada. Protótipos ficam fora do build. GitHub centraliza o código. A página inicial gerada deriva sempre da raiz.
+6. **docs/PESQUISAS.md, DECISOES-TECNICAS.md**. Corrigidos resultados da IDW, registradas limitações de licenciamento, hospedagem e alternativas sem novas despesas.
+
+## Conferência
+
+Saída completa em [SAIDA-TESTES.txt](SAIDA-TESTES.txt). O comando de build deve preceder o teste de scripts/test.mjs. Use Node 24, Python com Playwright e Chromium disponível. Se o Chromium padrão estiver ausente, defina CHROME_BIN com o caminho do executável. Aqui foi usado Chromium 133.0.6943.0. No teste inicial, o título experimental estava dentro do painel recolhido. O teste agora abre o painel, verifica visibilidade e compara o texto sem depender da capitalização do CSS.
+
+```bash
+bash scripts/verificar.sh
+python testes/test_app.py
+python testes/rede.py
+```
+
+- Build e validação ESM, 15 testes Python do coletor e suítes Node passaram. Avisos de degradação, 429 e timeout são entradas de teste.
+- **testes/test_app.py** passou nas sete abas com medições simuladas a 360, 390, 768, 1100, 1366 e 1920 px. Há casos de leituras vencidas, fonte indisponível e 20 mm em uma única estação. Painel experimental aberto. Nenhuma falha. O ensaio não valida serviços externos.
+- **IDW**. O exemplo artificial passou de 39 para 9 centros próximos de baixa confiança, nenhum fora de 2 km. O máximo entre as 30 posições reais isoladas foi 10. Ainda falta calibração com chuva real.
+
+## Antes de liberar
+
+João deve testar e ativar o agendador e aferir a cadência. Validar D1 e cabeçalho do proxy em ambiente hospedado, região, política de backups, expurgo diário e canal de privacidade. Revisar as permissões de fontes para o uso pretendido. Revalidar a gratuidade antes de 31/01/2027. Só depois da revisão integrar via PR e publicar a partir do commit aprovado.
+
+## Origem de cada componente
+
+| Origem | O que foi preservado ou integrado |
+|---|---|
+| Sites v13, commit `2e127de5f941606346fdfe6a964cc86ad1e86cb8` | Interface e ilustração do MAC embutida em WebP, Brisa por regras, escolha persistente entre 52 bairros, previsão horária e semanal, cinco camadas, alertas, vento, relatórios, modos, simulação sinalizada, satélite, avaliação em `worker/index.js`, configuração do Sites, comparador, duas capas e dois vídeos em `web/midia`. |
+| [GitHub em 17/12](https://github.com/jvidal48/malha-viva/tree/a9a126606b8619890a13979d1a989d86e303bec2) | Aplicados os critérios para nulos e zeros, classes de idade, atraso, descarte e separação do histórico, vocabulário de última hora e projeção experimental. Mantidos o workflow, coletor Python com estados por fonte e tratamento de HTTP 429, regressões, protótipos, documentação e exclusões do Git. |
+| Integração de 19/12 | Corrigidos o caso de todas vencidas, ausência de 1 h com 24 h disponível, denominadores do relatório, reclassificação por idade, IDW restrita e abstenção, separação de estatísticas antigas, testes e proposta do disparador. |
+
+A comparação da main com o commit retornou zero commits de diferença. Os arquivos recuperados foram verificados contra o identificador de conteúdo do GitHub. O blob do index anterior é `1ec0942103d0df2b9af760a1f741343f719fc3b1`. Use o link do commit para recuperar a versão anterior. A conferência não depende de arquivos privados do computador.

@@ -1,0 +1,70 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Malha Viva | Regressão local</title>
+<style>body{font:15px system-ui;background:#f5f8f9;color:#123544}pre{white-space:pre-wrap}iframe{border:none}</style>
+<h1>Regressão local · dados simulados</h1><pre id="out">Iniciando</pre><div id="telas"></div>
+<script>
+const out=document.getElementById('out'),statusList=[];
+const render=()=>out.textContent=statusList.join('\n');
+(async()=>{
+ const html=await (await fetch('../index.html')).text();
+ for(const w of [390,1366]){
+  const frame=document.createElement('iframe');frame.width=w;frame.height=900;frame.title='Teste '+w;
+  document.getElementById('telas').append(frame);
+  const code=document.getElementById('suite').textContent;
+  await new Promise(resolve=>{
+   const timeout=setTimeout(()=>{statusList.push('FALHA tempo excedido '+w);render();resolve()},90000);
+   frame.contentWindow.onResult=(msg)=>{statusList.push(msg);render();clearTimeout(timeout);resolve()};
+   const doc=frame.contentDocument;doc.open();
+   doc.write(html.replace('<script>',()=>'<script>'+code+'\n').replace('repaint();updateData();','repaint();updateData().then(runSuite).catch(err=>onResult("FALHA "+err.stack));'));doc.close();
+  });
+ }
+ statusList.push('Fim');render();
+})().catch(e=>out.textContent=e.stack);
+</script>
+<script id="suite" type="text/plain">
+const errors=[];
+window.addEventListener('error',e=>errors.push(e.message));
+window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+console.warn=(...a)=>errors.push(a.join(' '));
+let scenario='misto';
+const observation=(name,age,h,d,f)=>({attributes:{tx_estacao:name,dt_data:new Date(Date.now()-(age+180)*60000).toISOString().slice(0,16).replace(/(....)-(..)-(..)T/,'$3/$2/$1 '),fl_pp1h:h,fl_pp24h:d,fl_pp96h:f}});
+window.fetch=async url=>{
+ if(String(url).includes('/15/query')&&scenario!=='offline'){
+ const features=scenario==='misto'?[observation('Morro do Estado',5,2.4,10,20),observation('Cavalão',10,0,0,0),observation('Itaipú',8,null,3,null),observation('Maceió',45,.5,1,2),observation('Caramujo',90,9,10,20),observation('Sapê',420,5,6,7),observation('Teste Tecal',10,5,6,7)]:[observation('Cavalão',90,8,9,10),observation('Caramujo',120,9,10,20)];
+ return new Response(JSON.stringify({features}));
+ }
+ throw Error('Fonte simulada indisponível');
+};
+async function runSuite(){
+ const check=(v,msg)=>{if(!v)errors.push(msg)};
+ const tick=()=>new Promise(r=>setTimeout(r,40));
+ let total=0,worst=0;
+ const layout=async name=>{await tick();const dx=document.documentElement.scrollWidth-document.documentElement.clientWidth;worst=Math.max(dx,worst);check(dx<=1,name+' overflow '+dx);check(!/NaN|undefined|Infinity/.test(document.body.innerText),name+' texto inválido')};
+ const tabs=async()=>{
+ for(const name of ['inicio','previsao','mapa','alertas','vento','relatorio','dados']){
+  showPg(name,true);await layout(name);total++;
+  check([...document.querySelectorAll('[data-pg]:not([hidden])')].every(t=>t.dataset.pg===name)&&document.querySelector('[data-pg='+name+']:not([hidden])'),name+' visibilidade');
+ }
+ };
+ check(G.live&&G.old.length===1&&G.stale===2&&G.rows.length===4,'idade ou descarte');
+ check(G.rows.find(r=>r[0]==='Itaipú')[1]===null&&stationPts().some(p=>p.v===0),'nulo ou zero');
+ check($('hero').textContent.includes('2 de 3 pluviômetros registraram chuva na última hora')&&$('nowRain').textContent.includes('2 de 3'),'contagem');
+ check($('gTbl').textContent.includes('atrasada')&&$('gTbl').textContent.includes('vencida'),'idades');
+ check($('hnc').textContent.includes('experimental')&&NC.eta.length===52,'projeção');
+ check($('brisa')&&$('opinion')&&$('mFind').options.length===53,'Brisa/avaliação/bairros');
+ check(RELTXT.includes('Estações com chuva na última hora: 2 de 3')&&RELTXT.includes('em 24 h: 3 de 4')&&!RELTXT.includes('Caramujo'),'relatório');
+ check(stationPts().every(q=>q.n!=='Itaipú'&&q.n!=='Caramujo')&&stationPts().some(q=>q.n==='Maceió'),'filtro IDW');
+ check(!/chovendo agora/i.test($('hero').textContent+$('tri').textContent),'texto chuva');
+ await tabs();showPg('mapa',true);
+ for(const k of ['rain','temp','hum','surface','gust']){
+  document.querySelector('input[name=mm][value='+k+']').click();await layout(k);check(MS.met===k,'camada '+k);
+ }
+ pickBairro(0);await layout('bairro');showPg('previsao',true);$('lab').open=true;await layout('projeção aberta');$('lab').open=false;
+ scenario='vencido';await tryGauges();repaint();
+ check(G.live&&!G.rows.length&&G.old.length===2&&!stationPts().length,'todas vencidas');
+ await tabs();
+ check(RELTXT.includes('Sem leitura válida')&&!RELTXT.includes('0 de 0'),'sem cobertura');
+ scenario='offline';await tryGauges();repaint();check(!G.live&&!stationPts().length&&/retrato/i.test($('hero').textContent),'offline');
+ await tabs();showPg('inicio',true);
+ onResult(innerWidth+' px · '+total+' verificações de abas · 5 camadas · excesso máximo '+worst+' px · '+(errors.length?'FALHA '+[...new Set(errors)].join(', '):'OK'));
+}
+</script></html>

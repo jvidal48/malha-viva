@@ -1,8 +1,9 @@
 # Ponte do Malha Viva
 
+> Atualização de 19/12/2026. O coletor já grava na branch data. As instruções de criação abaixo são históricas. Para operação e troca de agenda use [o guia atual](../docs/DECISOES-TECNICAS.md).
+
 Coleta as fontes que o app já usa e guarda o histórico, mesmo com o app fechado. É a base do backtest.
 
-**Estado:** testada só no computador (coleta real, falhas simuladas e commits num remoto local). Nunca rodou no GitHub. Nada foi publicado.
 
 ## O que ela grava (branch `data`)
 - `latest.json`: a última rodada.

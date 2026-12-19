@@ -2,11 +2,13 @@
 
 Abre o app num Chrome sem janela, responde os pluviômetros com dados de teste e bloqueia as outras fontes
 (indisponibilidade parcial). Confere nulos, zero legítimo, idade das leituras, textos de "última hora",
-erros de página e rolagem lateral em 1100 px e 390 px.
+erros de página e rolagem lateral em 360, 390, 768, 1100, 1366 e 1920 px.
 """
 import json
 import pathlib
 import sys
+import shutil
+import os
 from datetime import datetime, timedelta, timezone
 
 from playwright.sync_api import sync_playwright
@@ -70,6 +72,8 @@ def abrir(browser, pluv, largura=1100):
 def percorrer_abas(page, largura, erros, nome):
     for aba in ABAS:
         page.evaluate("p=>showPg(p)", aba)
+        if aba == "previsao":
+            page.evaluate("document.getElementById('lab').open=true")
         page.wait_for_timeout(250)
         vis = page.evaluate("()=>[...document.querySelectorAll('[data-pg]')].filter(e=>!e.hidden).map(e=>e.dataset.pg)")
         check(set(vis) == {aba}, f"{nome} {largura}px: aba {aba} mostra só a própria seção ({vis})")
@@ -79,7 +83,7 @@ def percorrer_abas(page, largura, erros, nome):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROME_BIN") or shutil.which("chromium") or shutil.which("google-chrome"), args=["--no-sandbox"])
 
     # 1. Cenário misto: nulo, zero, atrasada, vencida, descartada, teste; outras fontes fora do ar
     ctx, page, erros = abrir(browser, CENARIO_MISTO)
@@ -111,15 +115,24 @@ with sync_playwright() as p:
     eta = page.evaluate("()=>NC.eta.filter(e=>e.state==='now').map(e=>etaText(e))")
     check(all("última hora" in t and "andamento" not in t for t in eta), f"misto: chegada usa 'última hora' ({len(eta)} bairros)")
     page.evaluate("()=>showPg('previsao')")
-    check("experimental" in page.inner_text("#hnc"), "misto: chegada marcada como experimental")
+    page.locator('#lab summary').first.click()
+    check(page.locator('#hnc').is_visible() and "experimental" in page.inner_text("#hnc").lower(), "misto: chegada marcada como experimental")
     page.evaluate("()=>{showPg('relatorio');renderReport()}")
     rel = page.text_content("[data-pg=relatorio]")
     check("Estações com chuva na última hora" in rel and "NaN" not in rel, "misto: relatório sem NaN e com 'última hora'")
     percorrer_abas(page, 1100, erros, "misto")
     ctx.close()
 
+    for width in [360,768,1920]:
+        ctx, page, erros = abrir(browser, CENARIO_MISTO, width)
+        percorrer_abas(page, width, erros, "misto")
+        ctx.close()
     ctx, page, erros = abrir(browser, CENARIO_MISTO, 390)
     percorrer_abas(page, 390, erros, "misto")
+    ctx.close()
+
+    ctx, page, erros = abrir(browser, CENARIO_MISTO, 1366)
+    percorrer_abas(page, 1366, erros, "misto")
     ctx.close()
 
     # 2. Todas as leituras vencidas: nada entra nas estimativas, app não quebra
@@ -132,10 +145,19 @@ with sync_playwright() as p:
     ctx.close()
 
     # 3. Pluviômetros fora do ar: app usa o retrato salvo e avisa
-    ctx, page, erros = abrir(browser, None)
+    ctx, page, erros = abrir(browser, None, 390)
     check(page.evaluate("()=>G.live") is False, "fora do ar: usa o retrato salvo")
     check("retrato" in page.inner_text("#hero").lower() + page.inner_text("#tri").lower(), "fora do ar: avisa que é retrato")
     percorrer_abas(page, 390, erros, "fora do ar")
+    ctx.close()
+    ctx,page,erros=abrir(browser,[leitura("Travessa Beltrão",5,20,20,20)],360)
+    page.evaluate("()=>{showPg('previsao');$('lab').open=true;NC.bi=computeEta().find(e=>e.state==='now'&&e.hd>0.3).i;renderNC()}")
+    for element in ["#nPlace","#ncHead"]:
+        label=page.inner_text(element)
+        check("baixa confiança, 1 estação" in label and "20" in label, f"20 mm em 1h, baixa confiança visível em {element}")
+    page.evaluate("()=>{NC.bi=computeEta().find(e=>e.state==='unknown').i;renderNC()}")
+    check("sem dado" in page.inner_text("#nPlace").lower() and "sem dado" in page.inner_text("#ncHead").lower(),"fora de 2 km, sem dado no mapa e no texto")
+    check(not erros, f"tempestade isolada sem erros {erros}")
     ctx.close()
     browser.close()
 

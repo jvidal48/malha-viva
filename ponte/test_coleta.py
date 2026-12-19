@@ -193,7 +193,9 @@ class Rodada(unittest.TestCase):
                         "latitude": -22.9, "longitude": -43.1} for i in range(4)]
                 return "estacoes(" + json.dumps([{"atualizado": "x", "estacao": est}]) + ")"
             return self.base(url)
-        r = self.coletar(respostas, saida=pathlib.Path("/tmp/teste_ponte"))
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            r = self.coletar(respostas, saida=pathlib.Path(tmp))
         f = r["fontes"]["cemaden_rj"]
         self.assertEqual(f["estado"], "degradado")
         self.assertEqual(f["dados"]["mm24h"], [["2", 0.0], ["3", 0.0]])  # zero legítimo mantido

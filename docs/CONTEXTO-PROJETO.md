@@ -1,5 +1,7 @@
 # Malha Viva: contexto do projeto
 
+> Nota de integração de 19/12/2026. O conteúdo de 17/12 abaixo é histórico. Há uma demo no Sites. Este pacote de revisão inclui a Brisa, o mapa e uma nova regra experimental. Para o estado atual consulte [HANDOFF-GPT.md](HANDOFF-GPT.md).
+
 Documento para pessoas e IAs entenderem o projeto lendo só o GitHub. Atualizado em 17/12/2026.
 Legenda: **[verificado]** = conferido no código ou em teste real; **[a confirmar]** = ainda não testado.
 
