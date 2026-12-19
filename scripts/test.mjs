@@ -152,3 +152,29 @@ const dedupe=new Function('G','STC','mapRainUsable',extract('function stationPts
 assert.equal(dedupe({rows:[['a',1,0,0,1],['b',0,0,0,2]],live:true},{a:[-23,-43],b:[-23,-43]},()=>true)[0].v,0);
 assert.equal(dedupe({rows:[['a',1,0,0,1],['b',1,0,0,2]],live:true},{a:[-23,-43],b:[-23,-43]},()=>true).length,1);
 console.log('OK: limites de idade, 24 h isolado, descarte total e deduplicação');
+const advice=new Function(extract('function outingAdvice','function renderOuting')+';return outingAdvice')();
+const clearBin={mm:0,pp:0,code:0,end:'01:00'},wetBin={...clearBin,pp:70,end:'00:00'};
+const dryCase={verified:true,mm:0,confident:true,bins:[clearBin,clearBin]};
+for(const [patch,want] of [
+ [{warning:true},'Consulte os alertas antes de sair'],
+ [{mm:null},'Dados insuficientes para orientar'],
+ [{bins:[{...clearBin,code:95},clearBin]},'Há previsão de trovoadas. Consulte os alertas'],
+ [{verified:false},'Confira os avisos oficiais antes de sair'],
+ [{bins:[wetBin,clearBin]},'Melhor esperar até 00:00 e conferir de novo'],
+ [{mm:1},'Leve guarda-chuva'],
+ [{},'Sim. Sem chuva prevista nas próximas 2 h'],
+ [{confident:false},'Poucos dados locais. Confira antes de sair']
+]){
+ assert.equal(advice({...dryCase,...patch}),want);
+ console.log('OK cartão · '+want);
+}
+const tick=()=>app.fetch(new Request(origin+'/api/manutencao',{method:'POST',headers:{'X-MV-Rotina':'diaria'}}),env);
+assert.equal((await app.fetch(new Request(origin+'/api/manutencao'),env)).status,405);
+assert.equal((await tick()).status,200);
+assert.equal((await tick()).status,200);
+assert.equal(db.prepare('SELECT count(*) n FROM manutencao').get().n,1);
+console.log('OK · rotina diária idempotente e sem GET');
+const bodyless=await app.fetch(new Request(origin+'/api/manutencao',{method:'POST',body:'',headers:{'Content-Length':'0','X-MV-Rotina':'diaria'}}),env);
+assert.equal(bodyless.status,200);
+assert.equal((await bodyless.json()).dia,db.prepare('SELECT CURRENT_DATE AS dia').get().dia);
+console.log('OK · POST de manutenção com corpo vazio e data do D1 simulado');

@@ -6,6 +6,11 @@ root=pathlib.Path(__file__).resolve().parents[1]/'dist/client'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):
         super().__init__(*args, directory=str(root), **kwargs)
+    def copyfile(self,source,outputfile):
+        try: super().copyfile(source,outputfile)
+        except (BrokenPipeError,ConnectionResetError):
+            if not self.path.endswith(".mp4"): raise
+            # O player cancela o download ao trocar de vídeo ou encerrar a aba.
     def log_message(self,*args): pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()

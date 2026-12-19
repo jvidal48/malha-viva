@@ -11,7 +11,7 @@ $ python -m unittest ponte/test_coleta.py
 .::warning::avisos_inmet indisponível: URLError: <urlopen error timeout>
 ...
 ----------------------------------------------------------------------
-Ran 15 tests in 0.009s
+Ran 15 tests in 0.008s
 
 OK
 Saída 0
@@ -165,6 +165,7 @@ ok     tempestade isolada sem erros []
 ok     acesso ao formulário por convite = False
 ok     fragmento do convite ausente na URL compartilhável
 ok     cartão · sem sinal de chuva e medição de 5 min
+ok     cartão · uma estação com explicação
 ok     cartão · próxima faixa de melhora
 ok     cartão · chuva possível nas duas horas
 ok     cartão · prioridade do aviso oficial
@@ -174,6 +175,7 @@ ok     transparência · sem percentual de acerto
 ok     página de teste sem erros []
 ok     acesso ao formulário por convite = True
 ok     fragmento do convite ausente na URL compartilhável
+ok     compartilhamento sem convite
 ok     página de teste sem erros []
 
 0 falha(s)
@@ -200,14 +202,27 @@ OK: Brisa, quatro perguntas, horas passadas, fim do dia e dados ausentes
 OK: cinco camadas, rajada ≠ vento médio, zero ≠ ausente, chuva histórica e INMET indisponível
 OK: escalas do mapa, vento médio, umidade e intervalos estreitos de temperatura
 OK: limites de idade, 24 h isolado, descarte total e deduplicação
+OK cartão · Consulte os alertas antes de sair
+OK cartão · Dados insuficientes para orientar
+OK cartão · Há previsão de trovoadas. Consulte os alertas
+OK cartão · Confira os avisos oficiais antes de sair
+OK cartão · Melhor esperar até 00:00 e conferir de novo
+OK cartão · Leve guarda-chuva
+OK cartão · Sim. Sem chuva prevista nas próximas 2 h
+OK cartão · Poucos dados locais. Confira antes de sair
+OK · rotina diária idempotente e sem GET
+OK · POST de manutenção com corpo vazio e data do D1 simulado
 Saída 0
 $ node ponte/disparador/test.mjs
 OK: simulação local, sem chamadas ao GitHub
 Saída 0
 $ python testes/rede.py
 Chromium 133.0.6943.0 390 px · 3G lento simulado · 400 kb/s, 400 ms · sem cache ou APIs externas
-{'FCP_ms': 2744, 'load_ms': 6830, 'HTML_bytes': 312764}
+{'FCP_ms': 2744, 'load_ms': 6852, 'HTML_bytes': 313515}
 Abertura e expansão da seção · 0 pedidos de mídia
 Quiz · pedido de MP4 após clique
 Teaser · pedido de MP4 após clique
+Saída 0
+$ python testes/convites.py
+OK · gerador sem rede, hashes, lista para MV_CONVITES e rejeição de quantidade zero
 Saída 0

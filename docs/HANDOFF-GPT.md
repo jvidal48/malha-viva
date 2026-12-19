@@ -1,3 +1,15 @@
+# Rodada 4 • 19/12/2026
+
+[Produção no Sites](https://malha-viva-niteroi-demo.grandmandrill16.chatgpt.site) · v15, configuração 3. O endereço foi preservado. [Evidência de HTTP, D1, agendamento e revogação](PRODUCAO-R4.md) · [Saída completa](SAIDA-TESTES.txt) · [Migração futura](MIGRACAO-CLOUDFLARE.md).
+
+- index.html agora exibe a resposta de tempo seco solicitada e explica a baixa confiança quando só existe um pluviômetro no raio. A leitura do fragmento já existia na v3. O código agora cobre também links abertos com mudança do fragmento na mesma página. O botão de compartilhar só inclui a aba pública. Código privado apenas em memória.
+- scripts/test.mjs cobre as sete condições e a oitava resposta de poucos dados. testes/test_app.py testa também a mensagem de uma única estação e a URL compartilhada. testes/rede.py trata a interrupção do download dos vídeos pelo navegador quando a aba fecha, sem ignorar erros de outros arquivos. A primeira bateria havia registrado ConnectionResetError após a troca de vídeo. O registro vinculando esta entrega é da repetição completa.
+- worker/index.js inclui o pulso de manutenção, restrito ao dia UTC atual e sem dados de usuário na resposta. A v14 rejeitou um POST de corpo vazio. A v15 corrigiu o teste de comprimento. Automação do Sites ativa diariamente, UTC 00h. Execução imediata verificada. O avanço automático de data e o expurgo de dados realmente vencidos ainda precisam de observação no ambiente publicado.
+- scripts/convites.py gera os links localmente. testes/convites.py confere quantidade, formato e hashes. O segredo MV_CONVITES está explicitamente desativado. Para liberar o piloto privado, cadastrar a lista de hashes e reimplantar. A revogação deve substituir a lista, inclusive quando se revoga o último convite. Duas avaliações de teste estão marcadas para exclusão das análises.
+- Não houve migração à Cloudflare nem push na main. Antes do merge pelo João, conferir o diff da integrado. Em próximas publicações, copiar scripts, worker, web, index.html da raiz, package.json e .openai/hosting.json. Nunca manter outro web/index.html. Executar bash scripts/verificar.sh, python testes/test_app.py, python testes/rede.py e python testes/convites.py. A credencial da cópia do Sites e os convites não pertencem ao repositório.
+
+---
+
 # Rodada 3 • versão vigente
 
 Consulte [mudanças, segurança, preparação da main e custos](RODADA-3.md). Esta revisão substitui as instruções de avaliações por IP, limpeza em GET, custos e apresentação da taxa de acerto das rodadas anteriores.

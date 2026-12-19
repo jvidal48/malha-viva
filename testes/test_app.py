@@ -171,6 +171,9 @@ with sync_playwright() as p:
         page.wait_for_timeout(600)
         check(page.locator("#rate").is_visible()==private and page.locator("#opinion").is_visible()==private, f"acesso ao formulário por convite = {private}")
         check("avaliar=" not in page.url,"fragmento do convite ausente na URL compartilhável")
+        if private:
+            page.evaluate("""()=>{Object.defineProperty(navigator,'share',{value:async v=>window.shared=v.url});$('opinion').close();$('share').click()}""")
+            check("avaliar=" not in page.evaluate("window.shared"),"compartilhamento sem convite")
         if not private:
             page.evaluate("""()=>{
               home.area=0;const b=mapGeo().bairros[0],at=Date.now();
@@ -181,7 +184,9 @@ with sync_playwright() as p:
             }""")
             def answer(script):
                 return page.evaluate("()=>{"+script+";renderOuting();return $('outAnswer').textContent}")
-            check(answer("").startswith("Sim,") and "5 min" in page.inner_text("#outGauge"),"cartão · sem sinal de chuva e medição de 5 min")
+            check(answer("").startswith("Sim.") and "5 min" in page.inner_text("#outGauge"),"cartão · sem sinal de chuva e medição de 5 min")
+            check(answer("stationPts=(()=>{const only=stationPts()[0];return ()=>[only]})();").startswith("Poucos dados") and "Só 1 pluviômetro perto do seu bairro" in page.inner_text("#outDetails"),"cartão · uma estação com explicação")
+            page.evaluate("()=>{const q=stationPts()[0];stationPts=()=>[q,{...q,lat:q.lat+.001}];}")
             check(answer("home.local.h.pp[1]=80").startswith("Melhor esperar até"),"cartão · próxima faixa de melhora")
             check(answer("home.local.h.pp[2]=60").startswith("Leve guarda"),"cartão · chuva possível nas duas horas")
             check(answer("ALERTS=[{today:true}]").startswith("Consulte"),"cartão · prioridade do aviso oficial")

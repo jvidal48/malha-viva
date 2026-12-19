@@ -17,12 +17,13 @@ const schema=[
 async function maintenance(db){
  try{
   const last=await db.prepare("SELECT dia FROM manutencao WHERE dia=CURRENT_DATE").first();
-  if(last)return;
+  if(last)return last.dia;
  }catch(e){
   if(!/no such table.*manutencao/i.test(e.message))throw e;
   for(const sql of schema)await db.prepare(sql).run();
  }
  await db.prepare('INSERT OR IGNORE INTO manutencao VALUES(CURRENT_DATE)').run();
+ return (await db.prepare('SELECT dia FROM manutencao WHERE dia=CURRENT_DATE').first()).dia;
 }
 async function invited(req,env){
  const code=req.headers.get('X-MV-Convite')||'';
@@ -42,6 +43,15 @@ const reply=(status)=>new Response(null,{status,headers:{'Cache-Control':'no-sto
 export default {async scheduled(event,env){await maintenance(env.DB)},
 async fetch(req,env){
  const url=new URL(req.url);
+ // Pulso idempotente. Só o relógio do D1 determina o dia. Sem acesso aos registros.
+ if(url.pathname==='/api/manutencao'){
+  if(req.method!=='POST')return reply(405);
+  if(url.search||Number(req.headers.get('content-length')||0)>0||req.headers.get('X-MV-Rotina')!=='diaria')return reply(400);
+  try{
+   const dia=await maintenance(env.DB);
+   return Response.json({dia},{headers:{'Cache-Control':'no-store'}});
+  }catch{return reply(503)}
+ }
  if(url.pathname!='/api/opiniao')return env.ASSETS?env.ASSETS.fetch(req):reply(404);
  if(req.method!=='POST')return reply(405);
  if(req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json')return reply(403);
