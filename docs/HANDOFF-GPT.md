@@ -1,3 +1,14 @@
+# Rodada 5 • 19/12/2026 (branch rodada-5, sem push na main)
+
+Auditoria, escopo, validações pendentes e pontuação em [AUDITORIA-R5.md](AUDITORIA-R5.md). Testes: [SAIDA-R5.txt](SAIDA-R5.txt). Capturas em `docs/r5/`.
+
+- **index.html**: `policy()` é a única fonte de verdade de segurança (emergência, cautela, dados, normal). Modo emergência no Início, apoio e sirenes só das camadas 14 e 12 da Defesa Civil com data, faixa "Atualizado às" e estado salvo offline, destaques de leitura atrasada/parada/variação rápida, bairro único, linha de 2 h, avisos com início e fim, calor com orientação do Ministério da Saúde, Brisa com fonte, hora, incerteza e "não sei", contraste AA, 16 px e "Texto grande".
+- **Testes**: `python testes/test_r5.py` (novo), `python testes/test_app.py`, `bash scripts/build.sh` e `node scripts/test.mjs`, `python testes/rede.py`. `test_app.py` usa Vigilância por padrão; com Atenção o herói some de propósito.
+- **Pendente**: service worker, CSP, faixas oficiais de calor (não encontradas), calibrar limiares (+10 mm/30 min, 10 mm/h) e decidir se aviso amarelo do INMET deve ativar a emergência.
+- Não houve migração para Cloudflare, relatos da população, coletor alimentando o app nem mudança no site publicado.
+
+---
+
 # Rodada 4 • 19/12/2026
 
 [Produção no Sites](https://malha-viva-niteroi-demo.grandmandrill16.chatgpt.site) · v15, configuração 3. O endereço foi preservado. [Evidência de HTTP, D1, agendamento e revogação](PRODUCAO-R4.md) · [Saída completa](SAIDA-TESTES.txt) · [Migração futura](MIGRACAO-CLOUDFLARE.md).

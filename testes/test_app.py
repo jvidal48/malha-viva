@@ -42,6 +42,10 @@ CENARIO_MISTO = [
 CENARIO_VENCIDO = [leitura("Morro do Estado", 120, 3.0, 3.0, 3.0), leitura("Cavalão", 150, 0, 0, 0)]
 
 
+ESTAGIO = {"v": "VIGILÂNCIA"}
+INMET = {"v": None}
+
+
 def rotas(page, pluv):
     def handler(route):
         url = route.request.url
@@ -51,7 +55,9 @@ def rotas(page, pluv):
             return route.fulfill(status=200, content_type="application/json", body=json.dumps({"features": pluv}))
         if "arcgis" in url and "/9/query" in url and pluv is not None:
             return route.fulfill(status=200, content_type="application/json",
-                                 body=json.dumps({"features": [{"attributes": {"tx_estagio": "ATENÇÃO"}}]}))
+                                 body=json.dumps({"features": [{"attributes": {"tx_estagio": ESTAGIO["v"]}}]}))
+        if "apiprevmet3" in url and INMET["v"] is not None:
+            return route.fulfill(status=200, content_type="application/json", body=json.dumps(INMET["v"]))
         return route.abort()  # demais fontes indisponíveis
     page.route("**/*", handler)
 

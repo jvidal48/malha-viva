@@ -43,7 +43,7 @@ const html=await (await app.fetch(new Request(origin),env)).text();
 assert.equal(html,fs.readFileSync('index.html','utf8'));
 const js=html.split('<script>')[1].split('</script>')[0];new Function(js);
 const extract=(a,b)=>js.slice(js.indexOf(a),js.indexOf(b,js.indexOf(a)));
-const test=new Function('records',`return (async()=>{let G;const GURL='',GSNAP={rows:[]},limpa=String,repaint=()=>{},getJson=async()=>({features:records.map(attributes=>({attributes}))});
+const test=new Function('records',`return (async()=>{let G;const GURL='',GSNAP={rows:[]},limpa=String,repaint=()=>{},trendPush=()=>{},getJson=async()=>({features:records.map(attributes=>({attributes}))});
 ${extract('const AGE_CFG','const rowAge')}
 ${extract('function parseBR','// ===== Agora')}
 await tryGauges();return G})()`);
