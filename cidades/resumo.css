@@ -33,3 +33,12 @@ body #mvTop #mvPlus .plusMenu[hidden]{display:none!important}
 #mvTop #mvQuick .mvLine{padding:8px 0}
 #mvTop #mvQuick #mvAction{padding:10px}
 #mvTop #mvNext{font-size:.93rem}
+body #mvBanner{white-space:normal;overflow-wrap:anywhere;text-wrap:balance;line-height:1.25}
+body #mvHelp{display:grid;grid-template-columns:1fr 1fr 1.34fr;gap:5px;margin:0 0 6px}
+body #mvHelp a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;border-radius:10px;font:700 .88rem/1.15 system-ui;color:white;background:#07575b;text-decoration:none}
+body[data-nivel=vermelho] #mvHelp a[href^="tel"]{background:#951d30}
+body[data-nivel=vermelho] #mvTop #mvAction{background:#ffebe8;color:#79172b}
+body[data-nivel=amarelo] #mvTop #mvAction{background:#fff4d2;color:#543400}
+body[data-nivel=vermelho] #mvTop #mvQuick{padding:10px 12px;margin:5px 0}
+body[data-nivel=vermelho] #mvTop #mvQuick .mvLine{margin-top:4px;padding:5px 0}
+body[data-nivel=vermelho] #mvTop #mvQuick #mvAction{padding:9px}

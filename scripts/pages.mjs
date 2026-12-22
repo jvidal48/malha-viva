@@ -18,3 +18,6 @@ import {locations,gauges} from './locais.mjs';
 const catalog=Object.fromEntries(locations.map(([k,...v])=>[k,v]));
 const plus=fs.readFileSync('worker/plus.js','utf8').replace('/* areas */{}',JSON.stringify(catalog)).replace('/* gauges */{}',JSON.stringify(gauges));
 fs.appendFileSync(p,'\n'+plus);
+
+import {buildCache} from './cache.mjs';
+buildCache('dist/client');

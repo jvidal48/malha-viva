@@ -1460,7 +1460,7 @@ async function tryAlerts(){
   const mine=all.filter(([a])=>String(a.geocodes||'').includes('3303302')||String(a.municipios||'').includes('Niter'));
   const cor=c=>/FFFE00/i.test(c)?'y':/(FF7F00|FFA500)/i.test(c)?'o':'o';
   const f=d=>String(d).slice(8,10)+'/'+String(d).slice(5,7);
-  ALERTS=mine.map(([a,h])=>({today:h===1,id:'INMET',desc:limpa(a.descricao),sev:limpa(a.severidade),cor:cor(a.aviso_color||a.aviso_cor||''),di:limpa(f(a.data_inicio)),df:limpa(f(a.data_fim)),riscos:limpa(a.riscos),ins:limpa(a.instrucoes),...alertTimes(a)}));
+  ALERTS=mine.map(([a,h])=>({today:h===1||mvHojeFuturo(alertTimes(a).t0,Date.now()),id:'INMET',desc:limpa(a.descricao),sev:limpa(a.severidade),cor:cor(a.aviso_color||a.aviso_cor||''),di:limpa(f(a.data_inicio)),df:limpa(f(a.data_fim)),riscos:limpa(a.riscos),ins:limpa(a.instrucoes),...alertTimes(a)}));
   ALIVE=true;ALAT=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
  }catch(e){ALIVE=false;ALERTS=[]}
 }
@@ -2458,7 +2458,7 @@ $('retry').onclick=updateData;
 setInterval(()=>{if(!document.hidden&&(Date.now()-last>=600000||home.local&&new Date(home.local.stamp).getUTCHours()!==new Date().getUTCHours()&&Date.now()-last>120000))updateData()},30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&NC.play)stopMotion();if(!document.hidden&&Date.now()-last>=600000)updateData()});
 window.addEventListener('online',updateData);
-function refreshAges(){if(!document.hidden){if(G.live)repaint();else renderOuting()}}
+function refreshAges(){if(!document.hidden){if(G.live)repaint();else {renderOuting();renderR5()}}}
 setInterval(refreshAges,60000);
 document.addEventListener('visibilitychange',refreshAges);
 $('share').onclick=async()=>{
@@ -2490,7 +2490,7 @@ $('rateForm').onsubmit=async e=>{
 };
 
 // ===== Rodada 5: política única de segurança, modo emergência, apoio oficial, offline =====
-var TR={},OFFS={apo:[],sir:[],apoM:[],sirM:[],edit:{},at:null,live:false,saved:false},EM_OFF=true,SAVED=null;
+var TR={},OFFS={apo:[],sir:[],apoM:[],sirM:[],edit:{},at:null,live:false,saved:false},EM_OFF=false,SAVED=null;
 try{TR=JSON.parse(localStorage.getItem('mv_tr')||'{}')||{}}catch{TR={}}
 try{SAVED=JSON.parse(localStorage.getItem('mv_last')||'null')}catch{SAVED=null}
 try{const o=JSON.parse(localStorage.getItem('mv_apoio')||'null');if(o&&Array.isArray(o.apo)&&Array.isArray(o.sir)){Object.assign(OFFS,o,{live:false,saved:true})}}catch{}
@@ -2501,8 +2501,14 @@ const fmtDT=ms=>hhmm(ms)+' de '+ddmm(ms);
 const fmtFull=ms=>new Date(ms).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric'})+' às '+hhmm(ms);
 const stageRank=s=>{s=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();return !s?-1:/^normal/.test(s)?0:/^vigil/.test(s)?1:/^aten[cç]/.test(s)?2:/^alerta$/.test(s)?3:4};
 function alertTimes(a){
- const p=(d,h,full)=>{const s=full&&/^\d{4}-\d\d-\d\d \d\d:\d\d/.test(full)?full.slice(0,16).replace(' ','T'):(/^\d{4}-\d\d-\d\d/.test(String(d))?String(d).slice(0,10)+'T'+(/^\d\d:\d\d$/.test(h||'')?h:'00:00'):'');const t=s?Date.parse(s+':00-03:00'):NaN;return Number.isFinite(t)?t:null};
- return{t0:a.hora_inicio||a.inicio?p(a.data_inicio,a.hora_inicio,a.inicio):null,t1:a.hora_fim||a.fim?p(a.data_fim,a.hora_fim,a.fim):null,enc:String(a.encerrado)==='True'||a.encerrado===true};
+ const p=(d,h,full)=>{
+  const iso=typeof full==='string'&&/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d/.test(full)?full.replace(' ','T'):
+   /^\d{4}-\d\d-\d\d/.test(d)&&/^\d\d:\d\d/.test(h)?d.slice(0,10)+'T'+h:null;
+  if(!iso)return null;
+  const t=Date.parse(iso+(/Z$|[+-]\d\d:?\d\d$/.test(iso)?'':'-03:00'));
+  return Number.isFinite(t)?t:null;
+ };
+ return{t0:a.hora_inicio||a.inicio?p(a.data_inicio,a.hora_inicio,a.inicio):null,t1:a.hora_fim||a.fim?p(a.data_fim,a.hora_fim,a.fim):null,enc:String(a.encerrado).toLowerCase()==='true'};
 }
 const alertEnded=(a,now)=>!!a.enc||(a.t1!=null&&now>a.t1);
 const alertActive=(a,now)=>!alertEnded(a,now)&&a.t0!=null&&now>=a.t0;
@@ -2538,7 +2544,9 @@ function policy(area=-1){
  P.official=P.stageHigh||act.length>0;
  P.warnActive=act.filter(a=>a.t0==null||alertActive(a,now));
  P.fromSaved=false;
- if(!P.official&&!P.live&&SAVED&&SAVED.official&&now>=SAVED.t&&now-SAVED.t<6*3600e3){P.official=true;P.fromSaved=true}
+ if(!P.live&&SAVED&&(SAVED.official||SAVED.color)&&mvRecente(SAVED.t,now)){
+  P.fromSaved=true;P.savedAt=SAVED.t;P.official=P.official||SAVED.official;
+ }
  const rows=G.rows||[];
  P.delayed=G.live?rows.filter(r=>ageCls(rowAge(r),'pluv')==='atrasada'):[];
  P.old=G.live?(G.old||[]):[];
@@ -2546,9 +2554,10 @@ function policy(area=-1){
  P.fast=fastChanges();
  P.measured=rows.filter(r=>mapRainUsable(r,G.live)&&Number.isFinite(r[1])&&r[1]>=0);
  P.heavy=P.measured.filter(r=>r[1]>=10);
- P.color=mvNivel(P.stageRank,P.warnActive.map(a=>a.sev),P.measured.map(r=>r[1]));
+ P.color=mvMaisGrave(mvNivel(P.stageRank,[],P.measured.map(r=>r[1])),mvCorInmet(act,now),
+  P.fromSaved?(SAVED.color==='vermelho'?'vermelho':'amarelo'):'');
  P.emergency=P.color==='vermelho';
- P.caution=!!(P.official||P.fast.length||P.heavy.length);
+ P.caution=!!(P.color||P.official||P.fast.length||P.heavy.length);
  P.noGauge=!P.measured.length;
  // Somente a política decide se uma estimativa pode entrar na resposta local.
  P.coverage=typeof EXP_COB!=='undefined'&&EXP_COB&&area>=0&&mapGeo().bairros[area]?cobAvaliar(area,now):null;
@@ -2559,7 +2568,7 @@ function policy(area=-1){
 }
 function policyText(P){
  const st=G.stageLive?(G.stage+' (Defesa Civil)'):'estágio da Defesa Civil indisponível';
- if(P.fromSaved)return['Último estado salvo tinha aviso oficial','Sem conexão para confirmar. Tratando como ativo até conseguir consultar. Ligue 199 em caso de dúvida.'];
+ if(P.fromSaved)return['Último aviso salvo às '+hhmm(SAVED.t)+', sem confirmação','Consulte os canais oficiais ou ligue 199.'];
  if(P.official&&(P.stageHigh||P.warnActive.length))return['Aviso oficial',(P.stageHigh?'Estágio: '+st+'. ':'')+(P.warnActive.length?'INMET: '+P.warnActive.map(a=>a.desc+' ('+a.sev+')').join('; ')+'. ':'')+'O aviso oficial prevalece sobre qualquer estimativa do Malha Viva.'];
  if(P.official)return['Há aviso oficial para hoje',P.warns.map(a=>a.desc+' ('+alertWindow(a)+')').join('; ')+'. Confira os alertas antes de sair.'];
  if(P.fast.length||P.heavy.length)return['Chuva forte ou subindo rápido',(P.fast.map(f=>f.n+' +'+f1(f.d)+' mm em '+f.min+' min').concat(P.heavy.map(r=>r[0]+' '+f1(r[1])+' mm na última hora'))).slice(0,3).join('; ')+'. Medição de pluviômetro. Consulte os canais oficiais.'];
@@ -2609,7 +2618,7 @@ function renderEmerg(P){
  h+='<h4>O que está acontecendo</h4><ul>';
  h+='<li>Defesa Civil de Niterói: <b>'+esc(G.stageLive?G.stage:'estágio indisponível agora')+'</b>'+'</li>';
  for(const a of warn)h+='<li>INMET: <b>'+esc(a.desc)+'</b> ('+esc(a.sev)+') · '+esc(alertWindow(a))+(first(a.riscos)&&first(a.riscos).length<200?'<br>'+esc(first(a.riscos)):'')+'</li>';
- if(P.fromSaved&&SAVED)h+='<li>Salvo às '+esc(fmtDT(SAVED.t))+': '+esc([SAVED.stage&&'Defesa Civil em '+SAVED.stage,...SAVED.warns.map(w=>w.desc)].filter(Boolean).join(' · '))+'</li>';
+ if(P.fromSaved&&SAVED)h+='<li>Salvo às '+esc(fmtDT(SAVED.t))+': '+esc([SAVED.stage&&'Defesa Civil em '+SAVED.stage,...(SAVED.warns||[]).map(w=>w.desc)].filter(Boolean).join(' · '))+'</li>';
  h+=!P.noGauge?(rows.length?'<li>Chuva medida na última hora: '+rows.slice(0,3).map(r=>esc(r[0])+' '+f1(r[1])+' mm ('+esc(ageTxt(rowAge(r)))+')').join('; ')+'</li>':'<li>Os pluviômetros ainda não registraram chuva na última hora. O aviso continua valendo.</li>'):'<li>Chuva inconclusiva. Sem leitura válida e recente de 1 h.</li>';
  for(const f of P.fast)h+='<li><b>Subindo rápido:</b> '+esc(f.n)+' +'+f1(f.d)+' mm em '+f.min+' min</li>';
  h+='</ul><p class="summer"><b>'+PANC+'</b></p>';
@@ -2652,7 +2661,7 @@ function renderStale(P){
 function saveState(P){
  if((!G.live&&!P.official)||P.fromSaved||checking||!last||navigator.onLine===false||SAVED?.t===last)return;
  const rows=[...P.measured].sort((a,b)=>b[1]-a[1]);
- SAVED={t:last,leitura:P.measured.length?Math.max(...P.measured.map(r=>r[4])):null,stage:G.stageLive?G.stage:null,official:P.official,rain:{n:P.measured.length},top:rows[0]?[rows[0][0],rows[0][1]]:null,warns:P.warns.slice(0,4).map(a=>({desc:a.desc,sev:a.sev,t0:a.t0,t1:a.t1}))};
+ SAVED={t:last,color:P.color,leitura:P.measured.length?Math.max(...P.measured.map(r=>r[4])):null,stage:G.stageLive?G.stage:null,official:P.official,rain:{n:P.measured.length},top:rows[0]?[rows[0][0],rows[0][1]]:null,warns:P.warns.slice(0,4).map(a=>({desc:a.desc,sev:a.sev,t0:a.t0,t1:a.t1}))};
  try{localStorage.setItem('mv_last',JSON.stringify(SAVED))}catch{}
 }
 function brisaSit(P,b,local){

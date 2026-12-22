@@ -81,9 +81,19 @@ async function cleanPlus(db){
  await db.prepare("DELETE FROM mv_reports WHERE at<=unixepoch()-86400").run();
  await db.prepare("DELETE FROM mv_stats WHERE day<date('now','-3 hours','-29 days')").run();
 }
+// Teto por dia de Brasília. A condição e a escrita formam uma única instrução D1.
+const dailyEventLimit=10000;
 async function stat(db,city,kind){
- const query="INSERT INTO mv_stats VALUES(date('now','-3 hours'),?,?,1) ON CONFLICT(day,city,kind) DO UPDATE SET n=n+1";
- try{await db.prepare(query).bind(city,kind).run()}catch{await initPlus(db);await db.prepare(query).bind(city,kind).run()}
+ const query=`INSERT INTO mv_stats(day,city,kind,n)
+ SELECT date('now','-3 hours'),?,?,1
+ WHERE (SELECT COALESCE(SUM(n),0) FROM mv_stats WHERE day=date('now','-3 hours')) < ?
+ ON CONFLICT(day,city,kind) DO UPDATE SET n=n+1`;
+ const write=()=>db.prepare(query).bind(city,kind,dailyEventLimit).run();
+ try{return await write()}catch(e){
+  if(!/no such table.*mv_stats/i.test(e.message))throw e;
+  await initPlus(db);
+  return write();
+ }
 }
 async function ops(req,env){
  const key=env.MV_OPS_2026;
@@ -126,7 +136,7 @@ async function extra(req,env,url){
  }
  if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json'||Number(req.headers.get('content-length')||9999)>400)return reply(403);
  const {area,kind,city}=await req.json();
- if(path==='evento'&&['nit','rio','sg'].includes(city)&&['abertura','previsao','medicao','avisos','rota','historico'].includes(kind)){await stat(db,city,kind);return reply(204)}
+ if(path==='evento'&&['nit','rio','sg'].includes(city)&&['abertura','previsao','medicao','avisos','rota','historico'].includes(kind)){const result=await stat(db,city,kind);return reply(result.meta.changes?204:429)}
  if(path!=='relatos'||!Object.hasOwn(areasPlus,area)||!Number.isInteger(kind)||!categories[kind])return reply(400);
  const user=await invited(req,env);
  if(!user)return reply(403);

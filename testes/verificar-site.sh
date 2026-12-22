@@ -11,3 +11,7 @@ node testes/regional.mjs
 node testes/mural.mjs
 node --check dist/client/cidades/mais.js
 node testes/mais.mjs
+
+node testes/eventos.mjs
+node testes/cache.mjs
+node testes/nivel.mjs evidencias/serie.ndjson

@@ -118,19 +118,24 @@ function policy(now=Date.now()){
  const usable=rows.filter(x=>x.valid&&Number.isFinite(x.mm1h)).sort((a,b)=>a.d-b.d);
  const nearby=usable.filter(x=>x.d<=2);
  const coverage=exp?MVCobertura.avaliar(area,usable,now):null;
- const high=!!(cor?.level>=2||notices.length);
+ let high=!!(cor?.level>=2||notices.length);
  const heavy=usable.filter(x=>x.mm1h>=10);
  const uncertain=!info||info.uncertain||!cor;
- const warning=high||heavy.length>0;
+ let warning=high||heavy.length>0;
  const hour=iso(now).slice(0,13),wx=weather&&iso(weather.at).slice(0,13)===hour&&now-weather.at<3600000&&weather.at<=now+120000?weather:null;
- const color=mvNivel(-1,notices.filter(a=>a.start<=now||a.start==null).map(a=>a.sev),usable.map(x=>x.mm1h));
- return {color,now,rows,usable,nearby,coverage,notices,info,cor,high,heavy,warning,uncertain,wx};
+ const backups=['cor','inmet','cemaden'].map(k=>state[k]).filter(x=>x?.saved&&mvRecente(x.at,now)&&
+  (x.color||(!('color' in x)&&x.previous&&x.previous!=='Estágio 1')));
+ const saved=backups.sort((a,b)=>Number(b.color==='vermelho')-Number(a.color==='vermelho')||b.at-a.at)[0];
+ const savedStage=state.cor?.saved&&mvRecente(state.cor.at,now)?state.cor.previous:null;
+ const color=mvMaisGrave(mvNivel(cor?.level??-1,[],usable.map(x=>x.mm1h)),mvCorInmet(notices,now),saved?(saved.color==='vermelho'?'vermelho':'amarelo'):'');
+ high=high||!!saved;warning=warning||!!color;
+ return {color,fromSaved:!!saved,savedAt:saved?.at,savedStage,now,rows,usable,nearby,coverage,notices,info,cor,high,heavy,warning,uncertain,wx};
 }
 function official(P){
  const status=rio?(P.cor?'COR.Rio · '+P.cor.title+' desde '+stamp(P.cor.since)+' · consulta '+stamp(state.cor.at):'Estágio do Rio sem confirmação'):'Estágio municipal de São Gonçalo sem integração automática';
  const lines=P.notices.map(a=>'<p><b>INMET · '+esc(a.desc)+' · '+esc(a.sev)+'</b><br>'+(!a.start||!a.end?'Vigência incompleta. Confira a fonte oficial.':(a.start>P.now?'Previsto de ':'Em vigor de ')+stamp(a.start)+' até '+stamp(a.end))+'</p>').join('');
  const inmet=!P.info||P.info.uncertain?'Consulta do INMET incompleta.':P.notices.length?'':'Nenhum aviso identificado pelo código municipal na consulta do INMET.';
- const saved=['cor','inmet'].filter(k=>state[k]?.saved).map(k=>k.toUpperCase()+' '+stamp(state[k].at)+(state[k].previous?' ('+esc(state[k].previous)+')':'')).join(' · ');
+ const saved=['cor','inmet'].filter(k=>state[k]?.saved&&mvRecente(state[k].at,P.now)).map(k=>k.toUpperCase()+' '+stamp(state[k].at)+(state[k].previous?' ('+esc(state[k].previous)+')':'')).join(' · ');
  return '<h2>'+city.name+' · '+(P.high?'Atenção às informações oficiais':'Situação oficial')+'</h2><p>'+status+'</p>'+lines+'<p>'+inmet+' '+officialLinks()+'</p>'+
  (saved?'<p>Consulta anterior, sem confirmação atual · '+saved+'.</p>':'')+
  (P.warning?'<b>Pancadas de verão podem superar a previsão. Siga a orientação oficial.</b>':'');
@@ -151,10 +156,12 @@ async function loadSource(key){
   const raw=await regionalData(key,direct);
   const data=parse(raw);
   if(key==='cemaden'&&!data.some(x=>x.lidaMs))throw Error();
-  state[key]={data,at:Date.now()};save(storage,JSON.stringify({at:state[key].at,previous:key==='cor'?data.title:key==='inmet'?data.list.map(a=>a.desc+' · '+a.sev).join(', '):null}));
+  const at=Date.now();
+  const color=key==='cor'?mvNivel(data.level,[],[]):key==='inmet'?mvCorInmet(data.list.filter(a=>a.end==null||a.end>=at),at):mvNivel(-1,[],data.filter(x=>at-x.lidaMs<=3600000).map(x=>x.mm1h));
+  state[key]={data,at};save(storage,JSON.stringify({at,color,previous:key==='cor'?data.title:key==='inmet'?data.list.map(a=>a.desc+' · '+a.sev).join(', '):null}));
  }catch{
   let old;try{old=JSON.parse(get(storage))}catch{}
-  state[key]=old&&Number.isFinite(old.at)&&old.at<=Date.now()?{saved:true,at:old.at,data:null,previous:Date.now()-old.at<=21600000?old.previous:null}:null;
+  state[key]=old&&mvRecente(old.at,Date.now())?{...old,saved:true,data:null}:null;
  }
  render();
 }
@@ -363,8 +370,8 @@ function render(){
  $('notice').className=P.color==='vermelho'?'alert':P.color==='amarelo'?'yellow':'';
  document.body.classList.toggle('mapOpen',page==='mapa');
  const expanded=$('notice').querySelector('details')?.open;
- const saved=state.inmet?.saved||state.cor?.saved;
- const brief=[saved?'Consulta anterior, sem confirmação atual':'',P.cor?.level>=2?P.cor.title:'',...Array.from(new Set(P.notices.map(a=>a.desc+' · '+a.sev)),name=>{const group=P.notices.filter(a=>a.desc+' · '+a.sev===name);return (group.every(a=>a.start>P.now)?'Previsto · ':'')+name+(group.length>1?' ('+group.length+' avisos)':'')})].filter(Boolean).join(' · ')||(!P.info||P.info.uncertain?'Consulta do INMET incompleta':'Informações oficiais');
+ const saved=P.fromSaved;
+ const brief=[saved?'Consulta anterior, sem confirmação atual':'',P.cor?.title||P.savedStage||'',...Array.from(new Set(P.notices.map(a=>a.desc+' · '+a.sev)),name=>{const group=P.notices.filter(a=>a.desc+' · '+a.sev===name);return (group.every(a=>a.start>P.now)?'Previsto · ':'')+name+(group.length>1?' ('+group.length+' avisos)':'')})].filter(Boolean).join(' · ')||(!P.info||P.info.uncertain?'Consulta do INMET incompleta':'Informações oficiais');
  $('notice').innerHTML=page==='mapa'?'<details '+(expanded?'open':'')+'><summary>'+esc(brief)+' · Ver detalhes</summary><div>'+official(P)+'</div></details>':official(P);
  $('update').textContent=loading?'Consultando as fontes…':(state.cemaden?.data?'Cemaden · consulta '+stamp(state.cemaden.at):'Cemaden sem atualização'+(state.cemaden?.saved?' · última consulta '+stamp(state.cemaden.at):''))+' · Brasília';
  $('tabs').querySelectorAll('button').forEach(b=>b.dataset.tab===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));

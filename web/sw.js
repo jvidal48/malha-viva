@@ -1,4 +1,4 @@
-const version='malha-publico-1';
+const version='malha-publico-__BUILD__';
 const files=['/','/regional','/privacidade.html','/cidades/nivel.js','/cidades/resumo.css','/cidades/regional.js','/cidades/malhas.js','/cidades/comum.css','/cidades/regional.css','/cidades/mural.js','/cidades/mais.js','/experimental/cobertura.js','/app.webmanifest','/mv192.png','/mv512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

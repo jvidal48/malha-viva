@@ -336,7 +336,16 @@ topBox.innerHTML=`<button id="mvBanner" aria-label="Abrir avisos oficiais"></but
 <div id="mvSms" hidden><a href="sms:40199">Receber alertas oficiais por SMS</a><p>Envie o CEP de interesse para 40199. <a href="https://www.gov.br/pt-br/servicos/solicitar-cadastro-para-recebimento-de-avisos-e-alertas-de-desastres">Instruções no gov.br</a></p></div>`;
 document.body.prepend(topBox);
 topBox.before(document.getElementById('mvBanner'));
+topBox.insertAdjacentHTML('afterbegin',`<div id="mvHelp" hidden><a href="tel:199">Ligar 199</a><a href="tel:193">Ligar 193</a><a id="mvSupport">Pontos de apoio</a></div>`);
 const el=id=>document.getElementById(id);
+const support=el('mvSupport');
+support.href=nit?'#mapa':rio?'https://www.arcgis.com/apps/mapviewer/index.html?url=https%3A%2F%2Fpgeo3.rio.rj.gov.br%2Farcgis%2Frest%2Fservices%2FDefesa_Civil%2FDefesa_Civil%2FFeatureServer%2F1':links.local;
+if(nit)support.onclick=e=>{
+ e.preventDefault();navigate('mapa');
+ const layer=document.querySelector('[data-ly=apo]');
+ layer.checked=true;layer.dispatchEvent(new Event('change'));
+};
+else {support.target='_blank';support.rel='noopener noreferrer'}
 const more=el('mvMore'),nav=el('mvNav'),district=el('mvDistrict'),original=el(nit?'areaPick':'area');
 district.innerHTML=original.innerHTML;
 district.onchange=()=>{original.value=district.value;original.dispatchEvent(new Event('change'));refreshSummary()};
@@ -367,12 +376,17 @@ function refreshSummary(){
  el('mvQuick').hidden=active!=='inicio';
  document.body.classList.toggle('mvCompact',active==='inicio');
  el('mvSms').hidden=active!=='alertas';
+ el('mvHelp').hidden=P.color!=='vermelho'&&active!=='alertas';
  root.querySelector('.plusMenu').hidden=more.hidden;
  const notices=nit?P.warns:P.notices;
- const levels=[...new Set(notices.map(a=>((nit?a.t0:a.start)>P.now?'Previsto · ':'')+(a.sev||a.desc)))];
- const stage=nit?(P.fromSaved?'Aviso salvo · sem confirmação':P.stageHigh?'DC · '+G.stage:''):P.cor?.level>=2?'COR · '+P.cor.title:state.inmet?.saved?'INMET salvo · sem confirmação':'';
+ const levels=[...new Set(notices.map(a=>{
+ const start=nit?a.t0:a.start;
+ return (a.sev||a.desc)+(start>P.now?(mvHojeFuturo(start,P.now)?' a partir das '+fmt(start):' · previsto para '+new Date(start).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})):'');
+ }))];
+ const stage=nit?(P.stageHigh?'DC · '+G.stage:''):P.cor||P.savedStage?'COR · '+(P.cor?.title||P.savedStage):'';
+ const previous=P.fromSaved?'Último aviso salvo às '+fmt(P.savedAt)+', sem confirmação':'';
  const banner=el('mvBanner');
- const desc=[levels.length?'INMET · '+levels.join(' / '):'',stage].filter(Boolean).join(' · ');
+ const desc=[previous,stage,levels.length?'INMET · '+levels.join(' / '):''].filter(Boolean).join(' · ');
  banner.textContent=desc|| (P.heavy.length?'Chuva forte medida · ver avisos':(nit?P.live:P.info&&!P.info.uncertain)?'Consultar avisos oficiais':'Avisos sem confirmação · consultar');
  banner.title=banner.textContent;banner.setAttribute('aria-label',banner.textContent+' · abrir alertas');
  banner.dataset.color=P.color;
@@ -398,7 +412,17 @@ function refreshSummary(){
  }
  el('mvRain').textContent=rain;
  el('mvNext').textContent=forecast;
- el('mvAction').lastElementChild.textContent=!navigator.onLine?'Sem conexão. Consulte a Defesa Civil por outro canal.':desc||P.color?'Siga as orientações oficiais. Evite áreas alagadas.':'Confira os avisos e as condições locais antes de sair.';
+ const future=notices.some(a=>mvHojeFuturo(nit?a.t0:a.start,P.now));
+ const wet=rows.some(x=>(nit?x[1]:x.mm1h)>0);
+ const dry=rows.length>0&&!wet&&rows.some(x=>P.now-(nit?x[4]:x.lidaMs)<=1200000);
+ const red='Não atravesse alagamentos. Afaste-se de encostas. Ligue 199.';
+ let advice='Confira os avisos e as condições locais antes de sair.';
+ if(!navigator.onLine)advice='Sem conexão. '+(P.color==='vermelho'?red:'Consulte a Defesa Civil por outro canal.');
+ else if(P.color==='vermelho')advice=red;
+ else if(P.fromSaved)advice='Aviso sem confirmação. Consulte a Defesa Civil antes de sair.';
+ else if(future)advice='Aviso previsto para hoje. Confira o horário e as orientações oficiais antes de sair.';
+ else if(P.color==='amarelo')advice=dry?'Aviso em vigor, sem chuva medida agora. Confira antes de sair.':wet?'Aviso em vigor e chuva registrada. Siga as orientações oficiais.':'Aviso em vigor. Medição de chuva inconclusiva. Confira antes de sair.';
+ el('mvAction').lastElementChild.textContent=advice;
 }
 window.mvResumo=refreshSummary;
 new MutationObserver(refreshSummary).observe(document.body,{attributes:true,attributeFilter:['data-view']});

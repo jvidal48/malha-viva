@@ -1,10 +1,17 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacidade dos eventos · Malha Viva</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacidade no Malha Viva · Malha Viva</title>
 <style>body{max-width:36rem;margin:5vh auto;padding:1rem;font:17px/1.6 system-ui;color:#133845}a,h2{color:#07575b}h1,h2{line-height:1.2}</style>
-<a href="/">← Malha Viva</a><h1>Privacidade dos eventos</h1>
+<a href="/">← Malha Viva</a><h1>Privacidade no Malha Viva</h1>
 <p>Usamos contagens para acompanhar aberturas do site e identificar falhas nas consultas de previsão, medição, avisos, rota e histórico.</p>
 <h2>O que guardamos</h2>
 <p>A rota <code>/api/mais/evento</code> soma 1 a um contador por dia de Brasília, cidade e tipo de evento. A tabela não contém IP, nome, identificador de visitante, bairro, localização precisa, texto ou percurso. As contagens não representam pessoas únicas.</p>
 <h2>Por quanto tempo</h2>
 <p>O painel considera hoje e os 29 dias anteriores. A limpeza remove dias mais antigos na próxima execução bem-sucedida da manutenção ou no processamento de relatos. Se a rotina falhar, a exclusão pode atrasar.</p>
-<p>Esta descrição cobre os contadores do aplicativo. Avaliações e envios ao mural têm avisos próprios. Ela não descreve os registros técnicos da hospedagem.</p>
+<p>O limite diário global é de 10 mil eventos nas três cidades. Avaliações e envios ao mural têm avisos próprios. Ela não descreve os registros técnicos da hospedagem.</p>
+<h2>No aparelho</h2>
+<p>O navegador pode guardar seu bairro, favoritos (inclusive Casa e Trabalho), preferências de tela, último estado dos avisos e medições, horários, histórico local de estimativas, sirenes e pontos de apoio. A cor do aviso salvo vale por até seis horas sem confirmação. O conteúdo pode permanecer no aparelho depois disso.</p>
+<p>Arquivos públicos ficam em cache para abrir sem rede. Se você usar um convite de grupo, o código e o identificador da sessão ficam na aba. Para remover os registros locais, limpe os dados deste site no navegador. Isso também apaga os favoritos e a cópia offline.</p>
+<h2>Serviços externos</h2>
+<p>O navegador pode consultar Open-Meteo, INMET, Cemaden, COR.Rio, ArcGIS da Defesa Civil, NASA GIBS e Google Fonts. Eles podem receber o IP da conexão e os parâmetros da consulta, como a cidade ou coordenadas de referência do bairro. Links externos, como o mapa de apoio no ArcGIS e o GitHub, abrem serviços com políticas próprias.</p>
+<h2>Contato</h2>
+<p>Para dúvidas, <a href="https://github.com/jvidal48/malha-viva/issues/new" rel="noreferrer">abra uma questão no GitHub do projeto</a>. É um canal público. Não envie endereço, telefone, convite ou outros dados pessoais.</p>
 <button onclick="history.length>1?history.back():location.assign('/')">Voltar</button></html>
