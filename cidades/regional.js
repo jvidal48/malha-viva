@@ -28,7 +28,7 @@ const n=(v,min=0,max=Infinity)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&
 const fmt=(v,unit=' mm',dec=1)=>Number.isFinite(v)?v.toLocaleString('pt-BR',{maximumFractionDigits:dec})+unit:'—';
 const km=(a,b)=>MVCobertura.km(a,b);
 const sections={inicio:'Início',previsao:'Previsão',mapa:'Mapa',alertas:'Alertas',vento:'Vento',relatorio:'Relatório',dados:'Dados'};
-const selectPage=()=>Object.hasOwn(sections,location.hash.slice(1))?location.hash.slice(1):'mapa';
+const selectPage=()=>Object.hasOwn(sections,location.hash.slice(1))?location.hash.slice(1):'inicio';
 let page=selectPage(),area=city.areas.find(a=>a.id===(query.get('bairro')||get(baseKey)))||city.areas.find(a=>a.n==='Centro');
 let state={},weather=null,weatherId=0,loading=false,forecastLoading=false,day=0,station=null;
 const links={
@@ -78,12 +78,12 @@ function gauges(raw){
  if(!Array.isArray(raw))throw Error();
  const byId=new Map();
  for(const x of raw){
-  if(x?.uf!=='RJ'||String(x.codibge)!==city.code||x.tipoestacao!==1)continue;
+  if(x?.uf!=='RJ'||String(x.codibge)!==city.code||+x.tipoestacao!==1)continue;
   const t=parseReading(x.datahoraUltimovalor);
-  if(!Number.isFinite(t)||t>Date.now()+120000||byId.get(x.idestacao)?.lidaMs>=t)continue;
-  byId.set(x.idestacao,{lidaMs:t,mm1h:n(x.acc1hr),six:n(x.acc6hr),daily:n(x.acc24hr),four:n(x.acc96hr)});
+  if(!Number.isFinite(t)||t>Date.now()+120000||byId.get(Number(x.idestacao))?.lidaMs>=t)continue;
+  byId.set(Number(x.idestacao),{lidaMs:t,mm1h:n(typeof x.acc1hr==='string'&&/^\d+(?:\.\d+)?$/.test(x.acc1hr.trim())?Number(x.acc1hr):x.acc1hr),six:n(x.acc6hr),daily:n(x.acc24hr),four:n(x.acc96hr)});
  }
- return city.stations.map(s=>({...s,...byId.get(s.id)}));
+ return city.stations.map(s=>({...s,...byId.get(Number(s.id))}));
 }
 function alertTime(a,side){
  const full=a[side],date=a['data_'+side],clock=a['hora_'+side];
@@ -123,7 +123,8 @@ function policy(now=Date.now()){
  const uncertain=!info||info.uncertain||!cor;
  const warning=high||heavy.length>0;
  const hour=iso(now).slice(0,13),wx=weather&&iso(weather.at).slice(0,13)===hour&&now-weather.at<3600000&&weather.at<=now+120000?weather:null;
- return {now,rows,usable,nearby,coverage,notices,info,cor,high,heavy,warning,uncertain,wx};
+ const color=mvNivel(-1,notices.filter(a=>a.start<=now||a.start==null).map(a=>a.sev),usable.map(x=>x.mm1h));
+ return {color,now,rows,usable,nearby,coverage,notices,info,cor,high,heavy,warning,uncertain,wx};
 }
 function official(P){
  const status=rio?(P.cor?'COR.Rio · '+P.cor.title+' desde '+stamp(P.cor.since)+' · consulta '+stamp(state.cor.at):'Estágio do Rio sem confirmação'):'Estágio municipal de São Gonçalo sem integração automática';
@@ -356,10 +357,10 @@ function data(P){
 }
 function render(){
  const P=policy();
- document.body.dataset.view=page;
+ document.body.dataset.view=page;window.mvResumo?.();
  window.muralUpdate?.();
  document.title=area.n+' · '+city.name+' | Malha Viva';
- $('notice').className=P.high?'alert':'';
+ $('notice').className=P.color==='vermelho'?'alert':P.color==='amarelo'?'yellow':'';
  document.body.classList.toggle('mapOpen',page==='mapa');
  const expanded=$('notice').querySelector('details')?.open;
  const saved=state.inmet?.saved||state.cor?.saved;

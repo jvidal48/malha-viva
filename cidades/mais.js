@@ -80,7 +80,7 @@ root.innerHTML=`<div class="plusMenu" role="group" aria-label="Recursos do Malha
 <button id="mvReload">Atualizar relatos</button><div id="mvReportForm"></div><small>A ausência de relatos não indica passagem livre. Não se exponha para registrar uma ocorrência. Use os canais oficiais em emergências.</small></div>
 <div id="mvScore"><h2>Precisão dos modelos · Niterói</h2><p>Últimos 30 dias completos, no horário de Brasília. Comparação experimental com os pluviômetros da Defesa Civil. Rio e São Gonçalo ainda não têm arquivo equivalente.</p>
 <div id="mvStats" role="status"></div><button id="mvRecheck">Atualizar comparação</button>
-<details><summary>Como calculamos</summary><p>Consideramos chuva a partir de 0,1 mm em uma hora. Para cada ponto do modelo, usamos a estação mais próxima em até 2 km e uma leitura na hora cheia. A última previsão arquivada de 1 a 2 horas antes do fim dessa hora é comparada com o volume medido. Só entram pares completos para os três modelos. Uma estação conta uma vez por hora.</p><p>O acerto geral inclui horas secas. A detecção de chuva considera apenas as horas em que choveu. Falso alarme é uma previsão de chuva sem registro na estação. O erro médio absoluto compara os volumes em milímetros. Dados ausentes não são zeros.</p></details></div></div>`;
+<details><summary>Como calculamos</summary><p>Consideramos chuva a partir de 0,1 mm em uma hora. Para cada ponto do modelo, usamos a estação mais próxima em até 2 km e uma leitura na hora cheia. A última previsão arquivada de 1 a 2 horas antes do fim dessa hora é comparada com o volume medido. Só entram pares completos para os três modelos. Uma estação conta uma vez por hora.</p><p>A detecção de chuva considera apenas as horas em que choveu. Falso alarme é uma previsão de chuva sem registro na estação. O erro médio absoluto compara os volumes em milímetros. Dados ausentes não são zeros.</p></details></div></div>`;
 const panels=[['mvArrival','Chuva chegando'],['mvTrip','Minha rota'],['mvFav','Favoritos'],['mvCommunity','Relatos'],['mvScore','Precisão']];
 let opened='',lastPlace,epoch=0;
 const pane=root.querySelector('.plusPane');
@@ -297,12 +297,13 @@ async function score(){
  const list=add(out,'div');list.className='plusFields';
  ['ECMWF IFS','GFS','ICON'].forEach((label,i)=>{
  const sum=k=>results.reduce((a,d)=>a+d.result[i][k],0),card=add(list,'article');
- add(card,'b',label);add(card,'h3',pct(sum('correct'),sum('total'))+' de acerto');
- add(card,'p',sum('correct')+' de '+sum('total')+' pares estação/hora');
+ add(card,'b',label);add(card,'h3',sum('total')+' pares estação/hora');
+ if(!sum('total')){add(card,'p','Sem pares comparáveis.');return}
  add(card,'p','Detectou '+sum('hits')+' de '+sum('rain')+' casos de chuva · '+pct(sum('hits'),sum('rain')));
+ add(card,'p','“Nunca chove” detectaria 0 de '+sum('rain')+' chuvas e daria 0 falsos alarmes. Erros totais · modelo '+(sum('total')-sum('correct'))+' × referência '+sum('rain')+'.');
  add(card,'p',sum('falseAlarm')+' falsos alarmes · erro médio absoluto de '+(sum('err')/sum('total')).toFixed(2).replace('.',',')+' mm');
  });
- add(out,'small','Amostra parcial · horas secas podem elevar o acerto geral. Não use a taxa como probabilidade de chuva.');
+ add(out,'small','A comparação usa os mesmos pares. Cada chuva perdida e cada falso alarme contam como um erro.');
 }
 by('mvRecheck').onclick=()=>{scoreDate='';score()};
 function sync(){
@@ -317,3 +318,94 @@ by('mvTo').value=favorites.find(x=>x.tag==='Trabalho')?.id||'';
 document.getElementById('mvCheck')?.addEventListener('click',()=>{openView('mvScore');root.scrollIntoView({block:'start'})});
 root.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened)root.querySelector('.xClose').click()});
 setInterval(()=>{if(document.hidden)return;if(opened==='mvArrival')arrival();if(opened==='mvCommunity')community();if(opened==='mvFav')showFavorites()},60000);
+
+// Entrada compacta. Mantém os controles originais e usa as mesmas medições.
+const topBox=document.createElement('div');
+topBox.id='mvTop';
+topBox.innerHTML=`<button id="mvBanner" aria-label="Abrir avisos oficiais"></button>
+<section id="mvQuick">
+<div class="mvBrand">Malha Viva <span></span></div>
+<label>Bairro<select id="mvDistrict"></select></label>
+<div id="mvOffline"></div>
+<div class="mvLine"><b>Está chovendo?</b><span id="mvRain"></span></div>
+<div class="mvLine"><b>Próximas 2 h · previsão</b><span id="mvNext"></span></div>
+<div class="mvLine" id="mvAction"><b>O que fazer</b><span></span></div>
+</section>
+<nav id="mvNav" aria-label="Principal"></nav>
+<div id="mvMore" hidden></div>
+<div id="mvSms" hidden><a href="sms:40199">Receber alertas oficiais por SMS</a><p>Envie o CEP de interesse para 40199. <a href="https://www.gov.br/pt-br/servicos/solicitar-cadastro-para-recebimento-de-avisos-e-alertas-de-desastres">Instruções no gov.br</a></p></div>`;
+document.body.prepend(topBox);
+topBox.before(document.getElementById('mvBanner'));
+const el=id=>document.getElementById(id);
+const more=el('mvMore'),nav=el('mvNav'),district=el('mvDistrict'),original=el(nit?'areaPick':'area');
+district.innerHTML=original.innerHTML;
+district.onchange=()=>{original.value=district.value;original.dispatchEvent(new Event('change'));refreshSummary()};
+more.append(el('tabs'));
+more.insertAdjacentHTML('beforeend','<a href="/privacidade.html">Privacidade dos eventos</a>');
+topBox.append(root);
+el('mvQuick').after(document.querySelector('.mvCities'));
+function navigate(key){
+ more.hidden=true;
+ openView('');
+ if(key==='mais')more.hidden=false;
+ else if(key==='rota')openView('mvTrip');
+ else if(nit)showPg(key);
+ else location.hash=key;
+ refreshSummary();
+ window.scrollTo(0,0);
+}
+el('mvBanner').onclick=()=>navigate('alertas');
+for(const [key,title] of Object.entries({inicio:'Início',mapa:'Mapa',rota:'Rota',alertas:'Alertas',mais:'Mais'})){
+ const b=button(nav,title,()=>{if(key==='mais'&&!more.hidden){more.hidden=true;refreshSummary()}else navigate(key)});
+ b.dataset.key=key;
+}
+more.onclick=e=>{if(e.target.closest('button')){more.hidden=true;openView('');refreshSummary()}};
+function refreshSummary(){
+ const view=document.body.dataset.view||'inicio',P=policy();
+ const active=opened==='mvTrip'?'rota':!more.hidden||opened?'mais':view;
+ nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.key===active?'page':'false'));
+ el('mvQuick').hidden=active!=='inicio';
+ document.body.classList.toggle('mvCompact',active==='inicio');
+ el('mvSms').hidden=active!=='alertas';
+ root.querySelector('.plusMenu').hidden=more.hidden;
+ const notices=nit?P.warns:P.notices;
+ const levels=[...new Set(notices.map(a=>((nit?a.t0:a.start)>P.now?'Previsto · ':'')+(a.sev||a.desc)))];
+ const stage=nit?(P.fromSaved?'Aviso salvo · sem confirmação':P.stageHigh?'DC · '+G.stage:''):P.cor?.level>=2?'COR · '+P.cor.title:state.inmet?.saved?'INMET salvo · sem confirmação':'';
+ const banner=el('mvBanner');
+ const desc=[levels.length?'INMET · '+levels.join(' / '):'',stage].filter(Boolean).join(' · ');
+ banner.textContent=desc|| (P.heavy.length?'Chuva forte medida · ver avisos':(nit?P.live:P.info&&!P.info.uncertain)?'Consultar avisos oficiais':'Avisos sem confirmação · consultar');
+ banner.title=banner.textContent;banner.setAttribute('aria-label',banner.textContent+' · abrir alertas');
+ banner.dataset.color=P.color;
+ document.body.dataset.nivel=P.color;
+ district.value=original.value;
+ const rows=nit?P.measured:P.usable;
+ const lastReading=Math.max(0,...rows.map(x=>nit?x[4]:x.lidaMs));
+ const cacheKey='mvLast_'+cityKey;
+ let lastData=lastReading;
+ try{if(lastReading)localStorage.setItem(cacheKey,String(lastReading));else lastData=Number(localStorage.getItem(cacheKey))}catch{}
+ el('mvOffline').textContent=(!navigator.onLine?'Sem rede · ':'')+(lastData?(lastReading?'Leitura mais recente da rede · ':'Última leitura salva · ')+new Date(lastData).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Sem horário de leitura disponível');
+ topBox.querySelector('.mvBrand span').textContent=cities[cityKey]+(nit?'':' · em teste · '+rows.length+'/'+city.stations.length+' com leitura de 1 h');
+ let rain,forecast;
+ if(nit){
+ rain=home.area<0?'Selecione o bairro para ver a última hora.':(el('outGauge').textContent.startsWith('Sem dado')?'Inconclusivo · ':el('outGauge').textContent.startsWith('0,0 mm')?'Sem registro · ':'')+el('outGauge').textContent+' · última hora';
+ forecast=home.area<0?'Selecione um bairro.':el('outForecast').textContent;
+ }else{
+ const x=P.nearby[0];
+ rain=x?x.nome+' · '+x.mm1h.toLocaleString('pt-BR')+' mm na última hora · '+fmt(x.lidaMs):'Inconclusivo · sem leitura válida em até 2 km.';
+ const h=P.wx?.hourly,pp=[];
+ if(h)for(let t=Math.floor(P.now/hour)*hour+hour;t<=Math.ceil((P.now+2*hour)/hour)*hour;t+=hour)pp.push(h.precipitation_probability?.[h.time.indexOf(iso(t))]);
+ forecast=pp.length&&pp.every(p=>Number.isFinite(p)&&p>=0&&p<=100)?'Maior chance por hora · '+Math.max(...pp)+'%':'Previsão local indisponível';
+ }
+ el('mvRain').textContent=rain;
+ el('mvNext').textContent=forecast;
+ el('mvAction').lastElementChild.textContent=!navigator.onLine?'Sem conexão. Consulte a Defesa Civil por outro canal.':desc||P.color?'Siga as orientações oficiais. Evite áreas alagadas.':'Confira os avisos e as condições locais antes de sair.';
+}
+window.mvResumo=refreshSummary;
+new MutationObserver(refreshSummary).observe(document.body,{attributes:true,attributeFilter:['data-view']});
+if(nit)for(const id of ['outGauge','outForecast','outArea'])new MutationObserver(refreshSummary).observe(el(id),{childList:true,subtree:true});
+for(const name of ['online','offline'])window.addEventListener(name,refreshSummary);
+root.addEventListener('click',refreshSummary);
+el('mvCheck')?.addEventListener('click',refreshSummary);
+refreshSummary();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+if(nit)el('outPick').onclick=()=>{navigate('inicio');district.focus()};

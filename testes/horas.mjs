@@ -14,6 +14,7 @@ for(const slug of ['rio','sg']){
  const document={...el,documentElement:el,body:el,getElementById:id=>id==='panel'?panel:el,querySelector:()=>rail};
  const ctx=vm.createContext({document,crypto:{randomUUID},location:{search:'?cidade='+slug,hash:'#inicio'},window:{},URLSearchParams,Option:class{},MVCobertura:{km:()=>10}});
  const run=code=>vm.runInContext(code,ctx);
+ run(fs.readFileSync('cidades/nivel.js','utf8'));
  run(fs.readFileSync('cidades/malhas.js','utf8'));
  run(fs.readFileSync('cidades/regional.js','utf8').split("$('retry').onclick")[0]);
  run(`Date.now=()=>Date.parse('2026-12-20T17:00:00-03:00');

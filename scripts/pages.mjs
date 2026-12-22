@@ -1,6 +1,6 @@
 import {locations as list} from './locais.mjs';
 import {pontos} from './bairros.mjs';
-const regional=Object.fromEntries(['regional.html','cidades/malhas.js','cidades/regional.js','cidades/regional.css','cidades/comum.css','cidades/mural.js','experimental/cobertura.js'].map(path=>['/'+path,[fs.readFileSync(path,'utf8'),({'html':'text/html','css':'text/css','js':'text/javascript'})[path.split('.').pop()]]]));
+const regional=Object.fromEntries(['cidades/nivel.js','cidades/resumo.css','regional.html','cidades/malhas.js','cidades/regional.js','cidades/regional.css','cidades/comum.css','cidades/mural.js','experimental/cobertura.js'].map(path=>['/'+path,[fs.readFileSync(path,'utf8'),({'html':'text/html','css':'text/css','js':'text/javascript'})[path.split('.').pop()]]]));
 import fs from 'node:fs';
 regional['/telas']=regional['/telas.html']=[fs.readFileSync('web/telas.html','utf8'),'text/html'];
 regional['/regional']=regional['/regional.html'];

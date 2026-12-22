@@ -543,6 +543,14 @@ body .wrap{max-width:1232px;gap:14px;padding:22px 24px 60px}
 </style><style>#atlas .mapOfficial{font-size:.81rem;margin:8px 0;color:#36525f}#atlas .mapOfficial a{color:#096366}#mapFocus:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:8px;background:#eaf4f5;border-radius:10px;padding:10px;margin:8px 0;font-size:.86rem}#mapFocus .mapBadge{display:block;color:#466170;font-size:.76rem}#mapFocus p{margin:0}#mapFocus .mapVal{font-weight:700;color:var(--tone);white-space:nowrap}</style><style>#atlas .quick button{display:grid;grid-template-columns:minmax(0,1fr) 54px 76px 5px;gap:5px}#atlas .quick b{text-align:right}#atlas #mZr{white-space:nowrap}#atlas #mMet label:focus-within{outline:3px solid #46aaa2;outline-offset:1px}#atlas #mLeg button{min-height:34px}#atlas #mLeg button:hover i{box-shadow:0 0 0 1px #406b71}#atlas #local .profileBox .localGrid{grid-template-columns:1fr 1fr}#atlas .mside .more{max-width:100%;overflow:auto}</style><link rel="stylesheet" href="cidades/comum.css">
 <script defer src="cidades/mural.js"></script>
 <script defer src="cidades/mais.js"></script>
+<script src="/cidades/nivel.js"></script>
+<link rel="stylesheet" href="/cidades/resumo.css">
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#07575b">
+<meta property="og:title" content="Malha Viva • Chuva por bairro">
+<meta property="og:description" content="Consulte pluviômetros, previsão e avisos oficiais em Niterói, Rio e São Gonçalo.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://malha-viva-niteroi-demo.grandmandrill16.chatgpt.site/midia/Malha-Viva-Teaser-Capa.jpg">
 </head>
 <body>
 <div class="wrap">
@@ -1501,7 +1509,7 @@ function renderHero(){
 <button class="tc ${WX.live?vc:''}" data-go="vento"><span class="ic"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h10a3 3 0 1 1-3 3"/></svg>Vento</span><b>${vt}</b><small>Rajadas de ${g} km/h ${WX.live?'agora':'no retrato de '+dc} · Ver previsão</small></button>
 <button class="tc ${G.stageLive?ac:''}" data-go="alertas"><span class="ic"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 4v6q-1 7-9 10-8-3-9-10V6ZM8 12l3 3 5-6"/></svg>Alertas</span><b>Defesa Civil · ${G.stage||'—'}${velho(G.stageLive)}</b><small>${nxt} · Ver alertas</small></button>`;
 }
-window.addEventListener('popstate',()=>showPg(location.hash.slice(1)||'mapa',true));
+window.addEventListener('popstate',()=>showPg(location.hash.slice(1)||'inicio',true));
 function showPg(p,noHash){
  if(!['inicio','previsao','mapa','alertas','vento','relatorio','dados'].includes(p))p='inicio';
  if(p!=='inicio')$('clipPlayer').pause();
@@ -1564,7 +1572,7 @@ function renderOuting(){
  $('outSummer').hidden=!PP.caution;
  if(PP.caution){
   card.dataset.caution='true';
-  if(bins.length)$('outForecast').textContent='Modelo de 2 h · consulte a previsão detalhada. O volume previsto pode ser subestimado.';
+  if(bins.length)$('outForecast').append(' · O modelo pode subestimar pancadas.');
  }
 }
 
@@ -2407,7 +2415,7 @@ $('metrics').onclick=e=>{const b=e.target.closest('button');if(!b)return;home.me
 
 let checking=false,last=0;
 setLocation();
-renderNow(); renderAlerts(); renderWindTrend(); showPg((location.hash||'').slice(1)||'mapa',true); renderControls(); renderForecast(); renderHist(); renderGauges(); initMap(); if(home.area>=0)pickBairro(home.area); renderReport(); renderNC();
+renderNow(); renderAlerts(); renderWindTrend(); showPg((location.hash||'').slice(1)||'inicio',true); renderControls(); renderForecast(); renderHist(); renderGauges(); initMap(); if(home.area>=0)pickBairro(home.area); renderReport(); renderNC();
 $('ncT').addEventListener('input',()=>{stopMotion();drawNc()});$('ncPlay').addEventListener('click',ncAnim);
 $('ncMap').addEventListener('click',e=>{const r=$('ncMap').getBoundingClientRect(),g=mapGeo(),ll=g.inv((e.clientX-r.left)/r.width*g.W,(e.clientY-r.top)/r.height*g.H),bi=bairroAt(ll[0],ll[1]);if(bi>=0){chooseArea(bi);}});
 $('relSel').addEventListener('change',renderReport);
@@ -2525,12 +2533,12 @@ function policy(area=-1){
  P.stageRank=G.stageLive?stageRank(G.stage):-1;
  P.stageHigh=P.stageRank>=2;
  const act=ALIVE?ALERTS.filter(a=>a.today&&!alertEnded(a,now)):[];
- P.warns=act;P.warnActive=act.filter(a=>alertActive(a,now));
+ P.warns=act;
  P.live=!!(G.stageLive&&ALIVE);
  P.official=P.stageHigh||act.length>0;
- P.emergency=P.stageHigh||P.warnActive.length>0;
+ P.warnActive=act.filter(a=>a.t0==null||alertActive(a,now));
  P.fromSaved=false;
- if(!P.official&&!P.live&&SAVED&&SAVED.official&&now>=SAVED.t&&now-SAVED.t<6*3600e3){P.official=true;P.emergency=true;P.fromSaved=true}
+ if(!P.official&&!P.live&&SAVED&&SAVED.official&&now>=SAVED.t&&now-SAVED.t<6*3600e3){P.official=true;P.fromSaved=true}
  const rows=G.rows||[];
  P.delayed=G.live?rows.filter(r=>ageCls(rowAge(r),'pluv')==='atrasada'):[];
  P.old=G.live?(G.old||[]):[];
@@ -2538,19 +2546,21 @@ function policy(area=-1){
  P.fast=fastChanges();
  P.measured=rows.filter(r=>mapRainUsable(r,G.live)&&Number.isFinite(r[1])&&r[1]>=0);
  P.heavy=P.measured.filter(r=>r[1]>=10);
+ P.color=mvNivel(P.stageRank,P.warnActive.map(a=>a.sev),P.measured.map(r=>r[1]));
+ P.emergency=P.color==='vermelho';
  P.caution=!!(P.official||P.fast.length||P.heavy.length);
  P.noGauge=!P.measured.length;
  // Somente a política decide se uma estimativa pode entrar na resposta local.
  P.coverage=typeof EXP_COB!=='undefined'&&EXP_COB&&area>=0&&mapGeo().bairros[area]?cobAvaliar(area,now):null;
  P.inconclusive=P.coverage?.nivel==='insuficiente';
  P.dados=P.noGauge||P.measured.length<rows.length||!P.live||P.delayed.length>0||P.old.length>0||P.dead.length>0;
- P.level=P.emergency?'emergencia':P.caution?'cautela':P.dados?'dados':'normal';
+ P.level=P.emergency?'emergencia':P.color==='amarelo'?'cautela':P.dados?'dados':'normal';
  return P;
 }
 function policyText(P){
  const st=G.stageLive?(G.stage+' (Defesa Civil)'):'estágio da Defesa Civil indisponível';
  if(P.fromSaved)return['Último estado salvo tinha aviso oficial','Sem conexão para confirmar. Tratando como ativo até conseguir consultar. Ligue 199 em caso de dúvida.'];
- if(P.emergency)return['Aviso oficial ativo',(P.stageHigh?'Estágio: '+st+'. ':'')+(P.warnActive.length?'INMET: '+P.warnActive.map(a=>a.desc+' ('+a.sev+')').join('; ')+'. ':'')+'O aviso oficial prevalece sobre qualquer estimativa do Malha Viva.'];
+ if(P.official&&(P.stageHigh||P.warnActive.length))return['Aviso oficial',(P.stageHigh?'Estágio: '+st+'. ':'')+(P.warnActive.length?'INMET: '+P.warnActive.map(a=>a.desc+' ('+a.sev+')').join('; ')+'. ':'')+'O aviso oficial prevalece sobre qualquer estimativa do Malha Viva.'];
  if(P.official)return['Há aviso oficial para hoje',P.warns.map(a=>a.desc+' ('+alertWindow(a)+')').join('; ')+'. Confira os alertas antes de sair.'];
  if(P.fast.length||P.heavy.length)return['Chuva forte ou subindo rápido',(P.fast.map(f=>f.n+' +'+f1(f.d)+' mm em '+f.min+' min').concat(P.heavy.map(r=>r[0]+' '+f1(r[1])+' mm na última hora'))).slice(0,3).join('; ')+'. Medição de pluviômetro. Consulte os canais oficiais.'];
  if(P.dados)return['Dados incompletos ou atrasados','Ausência de dado não significa ausência de risco. '+(P.live?'':'Alguma fonte oficial não respondeu. ')+(P.noGauge?'Sem leitura recente de pluviômetro. ':'')];
@@ -2595,7 +2605,7 @@ function renderEmerg(P){
  const first=a=>String(a||'').trim().split(/(?<=[.!?])\s+/)[0];
  const warn=P.warnActive;
  const rows=P.measured.filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]);
- let h='<h3>'+esc(P.fromSaved?'Último aviso oficial salvo, sem conexão para confirmar':'Aviso oficial ativo')+'</h3>';
+ let h='<h3>'+esc(P.fromSaved?'Último aviso oficial salvo, sem conexão para confirmar':P.official?'Aviso oficial':'Chuva forte medida')+'</h3>';
  h+='<h4>O que está acontecendo</h4><ul>';
  h+='<li>Defesa Civil de Niterói: <b>'+esc(G.stageLive?G.stage:'estágio indisponível agora')+'</b>'+'</li>';
  for(const a of warn)h+='<li>INMET: <b>'+esc(a.desc)+'</b> ('+esc(a.sev)+') · '+esc(alertWindow(a))+(first(a.riscos)&&first(a.riscos).length<200?'<br>'+esc(first(a.riscos)):'')+'</li>';
@@ -2696,7 +2706,8 @@ function renderHeat(P){
 }
 function renderR5(){
  const P=policy();
- if(!P.emergency&&!checking&&P.live)EM_OFF=true;
+ if(!P.emergency&&!checking&&P.live)EM_OFF=false;
+ window.mvResumo?.();
  for(const f of [()=>renderPolicyBars(P),()=>renderEmerg(P),()=>renderDataAlert(P),()=>renderStale(P),()=>renderHeat(P),()=>saveState(P)]){try{f()}catch(e){console.warn('r5',e)}}
 }
 (function r5init(){

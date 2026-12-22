@@ -1,0 +1,70 @@
+Built /workspace/scratch/716e8f593532/pre/dist
+Artifact is valid ESM and exports default.fetch
+LOCAL · POST 1 · CF-Connecting-IP sintético 1 · sem convite · HTTP 403
+LOCAL · POST 2 · CF-Connecting-IP sintético 2 · sem convite · HTTP 403
+LOCAL · GET e ambos os POSTs públicos não criaram tabelas
+OK: 5 por convite, 429 independente do cabeçalho, outro convite, expurgo diário, teto 300 com legado
+OK: página, formulário, gravação, horários e leituras
+OK: 52 perfis associados ao bairro correto, população e identificação da simulação
+OK: noite, meia-noite, trovoadas e transição ao entardecer
+OK: sete dias, virada de data, validade, modelos incompletos e chuva zero
+OK: Brisa, quatro perguntas, horas passadas, fim do dia e dados ausentes
+OK: cinco camadas, rajada ≠ vento médio, zero ≠ ausente, chuva histórica e INMET indisponível
+OK: escalas do mapa, vento médio, umidade e intervalos estreitos de temperatura
+OK: limites de idade, 24 h isolado, descarte total e deduplicação
+OK cartão · Consulte os alertas antes de sair
+OK cartão · Dados insuficientes para orientar
+OK cartão · Há previsão de trovoadas. Consulte os alertas
+OK cartão · Confira os avisos oficiais antes de sair
+OK cartão · Melhor esperar até 00:00 e conferir de novo
+OK cartão · Leve guarda-chuva
+OK cartão · Modelo sem chuva nas próximas 2 h. Confira os alertas antes de sair.
+OK cartão · Poucos dados locais. Confira antes de sair
+OK · rotina diária idempotente e sem GET
+OK · POST de manutenção com corpo vazio e data do D1 simulado
+OK Niterói · soma exata de 6 h, virada do dia, repetição, lacunas, atraso e zero
+OK rio · início, meia-noite, ausência de dados, vento e posição da faixa
+OK rio · quatro períodos, zoom, estação, dados vencidos e ausentes
+OK sg · início, meia-noite, ausência de dados, vento e posição da faixa
+OK sg · quatro períodos, zoom, estação, dados vencidos e ausentes
+OK arquivos regionais, coordenadas dos 272 bairros, filtros e rotas restritas
+OK falha do servidor, falta de medição local e estação distante
+OK mural · convite, formatos, revisão privada, exibição, remoção, expiração, limite e isolamento por bairro
+OK · acesso privado, relato, revisão, expiração, previsão anterior à medição, dados incompletos
+OK autorização por operação, origem, validade e integridade
+13 cenários de nível OK
+409 intervalos até 2026-12-22T14:15:45+00:00
+amarelo 3204.7 min 64.15% da janela 80.17% observado
+vermelho 610.0 min 12.21% da janela 15.26% observado
+semCor 50.0 min 1.00% da janela 1.25% observado
+inconclusivo 132.9 min 2.66% da janela 3.32% observado
+lacunas 998.2 min 19.98% da janela
+OK · série reproduzida a partir de 411 coletas
+Comparação parcial de 19 a 21/12 · pares válidos, sem extrapolação
+ECMWF 162 pares 18 de 37 chuvas, 17 falsos alarmes, 36 erros vs 37 erros se nunca chove
+GFS 162 pares 19 de 37 chuvas, 33 falsos alarmes, 51 erros vs 37 erros se nunca chove
+ICON 162 pares 5 de 37 chuvas, 8 falsos alarmes, 40 erros vs 37 erros se nunca chove
+Chromium · largura, cidade, página, largura de conteúdo, fim da orientação em px, nível, leituras regionais
+390 nit ['inicio', 390, 509.46875, 'amarelo', None]
+INMET · Perigo Potencial agora–12:00 · 2% · 0,0 mm / 12:00–13:00 · 12% · 0,0 mm / 13:00–13:15 · 26% · 0,0 mm · O modelo pode subestimar pancadas.
+390 rio ['inicio', 390, 477.71875, '', 1]
+COR · Estágio 2 Previsão local indisponível
+390 sg ['inicio', 390, 477.71875, '', 0]
+Avisos sem confirmação · consultar Previsão local indisponível
+360 nit ['inicio', 360, 509.46875, 'amarelo', None]
+360 rio ['inicio', 360, 477.71875, '', 1]
+360 sg ['inicio', 360, 477.71875, '', 0]
+768 nit ['inicio', 768, 443.875, 'amarelo', None]
+768 rio ['inicio', 768, 423.0625, '', 1]
+768 sg ['inicio', 768, 423.0625, '', 0]
+1100 nit ['inicio', 1100, 423.0625, 'amarelo', None]
+1100 rio ['inicio', 1100, 423.0625, '', 1]
+1100 sg ['inicio', 1100, 423.0625, '', 0]
+OK · entrada sem bairro e seleção de Icaraí
+OK · Precisão com dados reais de 19 a 21/12, comparação e retirada do acerto geral
+OK · teste sintético de Atenção + 0,5 e aviso oficial primeiro
+OK · link SMS, página de privacidade
+OK · 1/28 no recorte do Cemaden e 0/28 no teste sem acumulados
+Online Leitura mais recente da rede · 22/12, 11:05 1797948300000
+Cache ['malha-publico-1']
+Offline Sem rede · Última leitura salva · 22/12, 11:05
