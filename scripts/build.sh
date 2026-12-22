@@ -12,4 +12,8 @@ cp "$project_root/.openai/hosting.json" "$dist_root/.openai/hosting.json"
 echo "Built $dist_root"
 cp -r web dist/client
 cp index.html dist/client/index.html
+cp regional.html dist/client/
+mkdir -p dist/client/cidades dist/client/experimental
+cp cidades/comum.css cidades/mural.js cidades/malhas.js cidades/regional.js cidades/regional.css dist/client/cidades/
+cp experimental/cobertura.js dist/client/experimental/
 node scripts/pages.mjs

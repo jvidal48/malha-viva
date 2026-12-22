@@ -1,0 +1,29 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malha Viva · Prévia para celular</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#12464c;background:#e7f1f1;font:16px system-ui}
+header,main{margin:auto;max-width:1220px;padding:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:1.25rem;margin:0}button,select{padding:10px;border:1px solid #a0c6c5;color:#104d52;border-radius:12px;background:white;font:600 1rem system-ui}button{cursor:pointer}button[aria-pressed=true]{background:#07595c;color:white}main{display:flex;gap:14px;align-items:flex-start;overflow:auto}
+article{flex:none;width:var(--w);border-radius:18px;overflow:hidden;background:#073e45}
+h2{margin:0;color:#c4f8e7;font-size:1rem;padding:12px 15px;display:flex;justify-content:space-between}a{color:inherit}
+iframe{display:block;background:white;border:none;width:100%;height:790px}
+</style></head><body>
+<header><h1>Malha Viva · Prévia para celular</h1><div><button data-view="inicio" aria-pressed="true">Início</button> <button data-view="mapa">Mapa</button> <button data-view="previsao">Previsão</button></div>
+<label>Largura <select><option>320</option><option selected>375</option><option>390</option><option>430</option></select> px</label></header>
+<main></main>
+<script>
+const main=document.querySelector('main'),width=document.querySelector('select');
+width.onchange=()=>main.style.setProperty('--w',width.value+'px');width.onchange();
+const links=[['Niterói','/?bairro=icarai'],['Rio de Janeiro','/regional?cidade=rio'],['São Gonçalo','/regional?cidade=sg']];
+function show(view){
+ main.replaceChildren();
+ for(const button of document.querySelectorAll('button'))button.setAttribute('aria-pressed',button.dataset.view===view);
+ for(const [city,path] of links){
+  const card=document.createElement('article'),h=document.createElement('h2'),a=document.createElement('a'),frame=document.createElement('iframe');
+  h.textContent=city;a.href=path+'#'+view;a.textContent='Abrir';h.append(a);frame.title=city;frame.src=a.href;
+  card.append(h,frame);main.append(card);
+ }
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.view));show('inicio');
+</script></body></html>

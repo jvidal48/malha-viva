@@ -43,9 +43,9 @@ const html=await (await app.fetch(new Request(origin),env)).text();
 assert.equal(html,fs.readFileSync('index.html','utf8'));
 const js=html.split('<script>')[1].split('</script>')[0];new Function(js);
 const extract=(a,b)=>js.slice(js.indexOf(a),js.indexOf(b,js.indexOf(a)));
-const test=new Function('records',`return (async()=>{let G;const GURL='',GSNAP={rows:[]},limpa=String,repaint=()=>{},getJson=async()=>({features:records.map(attributes=>({attributes}))});
+const test=new Function('records',`return (async()=>{let G;const GURL='',GSNAP={rows:[]},limpa=String,repaint=()=>{},trendPush=()=>{},getJson=async()=>({features:records.map(attributes=>({attributes}))});
 ${extract('const AGE_CFG','const rowAge')}
-${extract('function parseBR','// ===== Agora')}
+${extract('function sixHours','// ===== Agora')}
 await tryGauges();return G})()`);
 const gauge=(age,value)=>({dt_data:new Date(Date.now()-(age+180)*60000).toISOString().slice(0,16).replace(/(....)-(..)-(..)T/,'$3/$2/$1 '),tx_estacao:'Centro',fl_pp1h:value});
 for(const [age,v,live] of [[5,0,true],[35,2,true],[65,2,false],[4,null,false],[2,-1,false],[-8,1,false],[10,' ',false]]){
@@ -162,7 +162,7 @@ for(const [patch,want] of [
  [{verified:false},'Confira os avisos oficiais antes de sair'],
  [{bins:[wetBin,clearBin]},'Melhor esperar até 00:00 e conferir de novo'],
  [{mm:1},'Leve guarda-chuva'],
- [{},'Sim. Sem chuva prevista nas próximas 2 h'],
+ [{},'Modelo sem chuva nas próximas 2 h. Confira os alertas antes de sair.'],
  [{confident:false},'Poucos dados locais. Confira antes de sair']
 ]){
  assert.equal(advice({...dryCase,...patch}),want);
@@ -178,3 +178,20 @@ const bodyless=await app.fetch(new Request(origin+'/api/manutencao',{method:'POS
 assert.equal(bodyless.status,200);
 assert.equal((await bodyless.json()).dia,db.prepare('SELECT CURRENT_DATE AS dia').get().dia);
 console.log('OK · POST de manutenção com corpo vazio e data do D1 simulado');
+const ix=Function(js.match(/const MIDX=\{[^}]+\}/)[0]+';return MIDX')();
+assert.deepEqual(Object.keys(ix),['h1','h6','h24','h96']);
+assert.deepEqual([...html.matchAll(/name="mv" value="(h\d+)"/g)].map(m=>m[1]),Object.keys(ix));
+const six=Function(extract('function sixHours','function time6')+';return sixHours')();
+const end6=Date.parse('2026-12-21T01:00:00Z'),H6=3600000;
+const hist6=Array.from({length:5},(_,i)=>[end6-H6*(i+1),i]);
+const row6=['A',3,18,60,end6];
+assert.deepEqual(six(row6,hist6,end6),[13,end6]);
+assert.deepEqual(six(row6,[...hist6,hist6[0]],end6),[13,end6]);
+assert.deepEqual(six(row6,hist6.slice(1),end6),[null,null]);
+assert.deepEqual(six(row6,hist6,end6+H6+1),[null,null]);
+assert.deepEqual(six(['A',0,0,0,end6],hist6.map(([t])=>[t,0]),end6),[0,end6]);
+assert.deepEqual(six(row6,hist6.map(([t,v])=>[t+60000,v]),end6),[null,null]);
+assert.deepEqual(six(row6,[...hist6.slice(1),[end6-H6,null]],end6),[null,null]);
+assert.deepEqual(six(['A',null,0,0,end6],hist6,end6),[null,null]);
+assert.deepEqual(six(row6,[...hist6.slice(1),[end6-H6,-1]],end6),[null,null]);
+console.log('OK Niterói · soma exata de 6 h, virada do dia, repetição, lacunas, atraso e zero');

@@ -27,6 +27,12 @@ async function maintenance(db){
 }
 async function invited(req,env){
  const code=req.headers.get('X-MV-Convite')||'';
+ if(/^grupo-[a-f0-9]{24}$/.test(code)){
+  const session=req.headers.get('X-MV-Sessao')||'';
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));
+  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')==='3e45a52f2c13435dc74779144e3183b2a36d80b4fb709285cdea859fb6d927ae'&&/^[0-9a-f]{32}$/.test(session))return 'grupo-'+session;
+  return null;
+ }
  if(!/^[a-f0-9]{64}$/.test(code))return null;
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));
  const id=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
@@ -40,15 +46,60 @@ async function fingerprint(db,invite){
  return [dia,Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')];
 }
 const reply=(status)=>new Response(null,{status,headers:{'Cache-Control':'no-store'}});
-export default {async scheduled(event,env){await maintenance(env.DB)},
+export default {async scheduled(event,env){await maintenance(env.DB);if(env.BUCKET){await cleanPlus(env.DB);await cleanWall(env)}},
 async fetch(req,env){
  const url=new URL(req.url);
+ if(url.pathname.startsWith('/api/mais/')){try{return await extra(req,env,url)}catch{return reply(503)}}
+ if(url.pathname==='/api/chuva-niteroi'){
+  if(req.method!=='GET'||url.search)return reply(400);
+  return Response.json(await hourlyHistory(Date.now()),{headers:{'Cache-Control':'public, max-age=120'}});
+ }
+ if(url.pathname.startsWith('/api/mural/')){
+  try{return await wallRequest(req,env,url)}catch{return reply(503)}
+ }
+ if(url.pathname.startsWith('/api/regional/')){
+  const fontes=new Map([
+   ['cemaden','https://resources.cemaden.gov.br/graficos/interativo/getJson2.php?uf=RJ'],
+   ['cor','https://appcor.cor-rio.work/estagio_cidade'],
+   ['inmet','https://apiprevmet3.inmet.gov.br/avisos/ativos']
+  ]);
+const current='temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m,wind_gusts_10m';
+const hourly='precipitation_probability,precipitation,temperature_2m,wind_speed_10m,wind_gusts_10m,weather_code,is_day';
+const daily='weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max';
+function weatherUrl(b){
+ return 'https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:b.lat,longitude:b.lon,current,hourly,daily,timezone:'America/Sao_Paulo',forecast_days:'7'}).toString().replaceAll('%2C',',');
+}
+  const id=/^\/api\/regional\/previsao\/(\d{10})$/.exec(url.pathname)?.[1];
+  const point=id&&(env.PONTOS_MV||/* pontos locais */{})[id];
+  const alvo=point?weatherUrl({lat:point[0],lon:point[1]}):fontes.get(url.pathname.slice('/api/regional/'.length));
+  if(!alvo||url.search)return reply(404);
+  if(req.method!=='GET')return reply(405);
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),9500);
+  let failure='conexao';
+  try{
+   const r=await fetch(alvo,{redirect:'manual',signal:controller.signal});
+   if(!r.ok){failure='http-'+r.status;throw Error()}
+   failure='formato';
+   const data=await r.json();
+   if(alvo===fontes.get('cemaden')){
+    if(!Array.isArray(data))throw Error();
+    return Response.json(data.filter(x=>x?.uf==='RJ'&&[3304904,3304557].includes(+x.codibge)&&+x.tipoestacao===1),{headers:{'Cache-Control':'public, max-age=120'}});
+   }
+   return Response.json(data,{headers:{'Cache-Control':'no-store'}});
+  }catch(e){
+   const motivo=controller.signal.aborted?'tempo':failure;
+   console.error('regional',point?'previsao':url.pathname.split('/').pop(),motivo,e.name);
+   return Response.json({erro:'Fonte indisponível',motivo},{status:503,headers:{'Cache-Control':'no-store'}})
+  }finally{clearTimeout(timer)}
+ }
  // Pulso idempotente. Só o relógio do D1 determina o dia. Sem acesso aos registros.
  if(url.pathname==='/api/manutencao'){
   if(req.method!=='POST')return reply(405);
   if(url.search||Number(req.headers.get('content-length')||0)>0||req.headers.get('X-MV-Rotina')!=='diaria')return reply(400);
   try{
    const dia=await maintenance(env.DB);
+   if(env.BUCKET){await cleanPlus(env.DB);await cleanWall(env)}
    return Response.json({dia},{headers:{'Cache-Control':'no-store'}});
   }catch{return reply(503)}
  }
@@ -69,7 +120,33 @@ async fetch(req,env){
  AND (SELECT COUNT(*) FROM opinioes_v2 WHERE dia=CURRENT_DATE AND origem=?)<5
  AND (SELECT COUNT(*) FROM opinioes_v2 WHERE dia=CURRENT_DATE)
     +(SELECT COUNT(*) FROM opinioes WHERE dia=CURRENT_DATE)<300`)
- .bind(data.nota,data.tela,data.texto.trim(),origem,dia,origem).run();
+ .bind(data.nota,data.tela,(data.cidade && ["rio","sg","nit"].includes(data.cidade)?"["+data.cidade+"] ":"")+data.texto.trim(),origem,dia,origem).run();
  return reply(res.meta.changes?201:429);
  }catch{return reply(503)}
 }}
+async function hourlyHistory(now){
+ const hour=3600000;
+ const days=[...new Set([now-6*hour,now].map(t=>new Date(t).toISOString().slice(0,10)))];
+ const series=new Map();
+ const chunks=await Promise.allSettled(days.map(async day=>{
+  const response=await fetch('https://raw.githubusercontent.com/jvidal48/malha-viva/data/history/'+day+'.jsonl',{signal:AbortSignal.timeout(8500),cf:{cacheTtl:180,cacheEverything:true}});
+  if(!response.ok)throw Error();
+  return response.text();
+ }));
+ for(const chunk of chunks){
+  if(chunk.status!=='fulfilled')continue;
+  for(const line of chunk.value.split('\n')){
+   if(!line)continue;
+   let data;
+   try{data=JSON.parse(line).fontes.pluviometros}catch{continue}
+   if(!data?.ok||!Array.isArray(data.dados?.estacoes))continue;
+   for(const x of data.dados.estacoes){
+    const t=Date.parse(x.lida);
+    if(!Number.isFinite(t)||t<now-6*hour||t>now+120000||!Number.isFinite(x.mm1h)||x.mm1h<0||!x.nome)continue;
+    if(!series.has(x.nome))series.set(x.nome,new Map());
+    series.get(x.nome).set(t,x.mm1h);
+   }
+  }
+ }
+ return [...series].map(([name,points])=>[name,[...points]]);
+}
