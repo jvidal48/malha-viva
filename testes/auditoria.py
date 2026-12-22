@@ -14,7 +14,7 @@ class Handler(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(base)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 origin='http://127.0.0.1:'+str(server.server_port)
-out=Path('evidencias/auditoria')
+out=Path('evidencias/textos')
 out.mkdir(parents=True,exist_ok=True)
 fail=[]
 def check(k,v):
@@ -93,9 +93,9 @@ with sync_playwright() as w:
     check(tag+'amarelo seco',action()=='Aviso em vigor, sem chuva medida agora. Confira antes de sair.')
     shot('04-amarelo')
     set_nit("G.rows[0][0]='Estação fora da malha'")
-    check(tag+'zero distante sem cobertura local','sem chuva' not in action().lower() and 'inconclusiv' in action().lower())
+    check(tag+'zero distante sem cobertura local','sem chuva' not in action().lower() and 'sem medição' in action().lower())
     set_nit("G.rows=[]")
-    check(tag+'ausência de medição','sem chuva' not in action().lower() and 'inconclusiv' in action().lower())
+    check(tag+'ausência de medição','sem chuva' not in action().lower() and 'sem medição' in action().lower())
     future=True
     p.evaluate("async()=>{G.stage='NORMAL';await tryAlerts();repaint();window.mvResumo()}")
     future=False
@@ -112,7 +112,7 @@ with sync_playwright() as w:
    else:p.evaluate('state.inmet.data.list=[];render()')
    if city!='nit':
     p.evaluate("state.inmet.data.list=[{start:Date.now()-1000,end:Date.now()+3600000,sev:'Perigo Potencial',desc:'Chuva'}];state.cemaden={at:Date.now(),data:[{lat:area.lat+0.1,lon:area.lon,lidaMs:Date.now(),mm1h:0}]};render()")
-    check(tag+'zero distante sem cobertura local',p.evaluate('policy().usable.length===1 && !policy().nearby.length') and 'sem chuva' not in action().lower() and 'inconclusiv' in action().lower())
+    check(tag+'zero distante sem cobertura local',p.evaluate('policy().usable.length===1 && !policy().nearby.length') and 'sem chuva' not in action().lower() and 'sem medição' in action().lower())
     p.evaluate("state.cemaden=null")
     p.evaluate("state.inmet.data.list=[{start:Date.now()+3600000,end:Date.now()+7200000,sev:'Grande Perigo',desc:'Chuva'}];render()")
     check(tag+'futuro regional',color()=='amarelo' and 'a partir das 12:15' in banner())
@@ -129,6 +129,26 @@ with sync_playwright() as w:
       else:check(tag+'link de apoio',p.locator('#mvSupport').get_attribute('href').startswith('https://'))
    check(tag+'5 abas e dimensões',not errors and p.evaluate('document.documentElement.scrollWidth<=innerWidth && document.querySelector("#mvAction").getBoundingClientRect().bottom<650'))
    if errors:print(errors[:2])
+   if city=='nit':check(tag+'Defesa Civil por extenso',p.evaluate("()=>{G.stage='ATENÇÃO';window.mvResumo();return document.querySelector('#mvBanner').textContent.includes('Defesa Civil')}"))
+   for value,age,label in [(0,20,'zero'),(0.01,5,'fraca'),(4.99,5,'fraca'),(5,5,'moderada'),(10,5,'moderada'),(24.99,5,'moderada'),(25,5,'forte'),(50,5,'forte'),(50.01,5,'forte'),(None,5,'ausente'),(0,21,'atrasada'),(12,21,'atrasada')]:
+    p.evaluate("""([nit,v,age])=>{
+     const at=Date.now()-age*60000;
+     if(nit){G.stage='NORMAL';G.rows=[['Cavalão',v,0,0,at]];repaint()}
+     else state.cemaden={at:Date.now(),data:[{lat:area.lat,lon:area.lon,nome:'Estação de teste',lidaMs:at,mm1h:v}]};
+     window.mvResumo()
+    }""",[city=='nit',value,age])
+    expected='Não temos medição perto de você agora' if value is None or age>20 else 'Nenhuma chuva medida perto de você na última hora' if value==0 else 'Choveu perto de você na última hora · Chuva '+label
+    passed=p.evaluate("""expected=>{
+      const title=document.getElementById('mvRainText'),detail=document.querySelector('#mvRain small'),source=document.getElementById('mvRainSource');
+      return title?.textContent===expected && detail.getBoundingClientRect().top>=title.getBoundingClientRect().bottom &&
+       parseFloat(getComputedStyle(detail).fontSize)<parseFloat(getComputedStyle(title).fontSize) &&
+       (!expected.startsWith('Choveu')||(!source.hidden&&source.hostname==='cor.rio')) &&
+       !/inconclusiv|seguro sair|sair com segurança/i.test(document.getElementById('mvQuick').innerText)
+    }""",expected)
+    check(tag+f'cartão {value} mm, {age} min · {label}',passed and (value!=50.01 or 'Muito forte' in p.locator('#mvRain').inner_text()))
+    if value==10:check(tag+'alerta sem confundir intensidade',color()=='vermelho' and 'forte' not in banner().lower())
+    if city=='nit' and value==5:shot('chuva-moderada')
+    if city=='nit' and value==10:shot('limite-alerta')
    ctx.close()
  b.close()
 server.shutdown()

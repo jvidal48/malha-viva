@@ -1298,9 +1298,9 @@ function guide(wx,day,H){
   a=[PB.official&&!PB.fromSaved?'Há aviso oficial '+(PB.emergency?'ativo':'para hoje')+'. Confira os alertas':t[0],t[1]+' '+PANC+' '+detail,a?.[2]??0];
  }
  if(PB.inconclusive){
-  const info='Chuva local inconclusiva. Sem cobertura suficiente em '+b.name+'.';
+  const info='Sem medição local suficiente em '+b.name+'.';
   if(PB.caution)a[1]+=' '+info;
-  else a=['Chuva local inconclusiva',info+' Consulte os avisos oficiais.',0];
+  else a=['Sem medição local',info+' Consulte os avisos oficiais.',0];
  }
  $('answer').textContent=a?a[0]:home.pending?'Buscando a previsão…':'Não sei: a previsão do modelo está indisponível agora';
  $('reason').textContent=a?a[1]:home.pending?'Consultando os dados mais recentes.':'Sem dados atuais não consigo responder. Consulte os alertas oficiais e a Defesa Civil (199).';
@@ -1530,7 +1530,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b
 
 function outingAdvice({warning,verified,mm,confident,bins,fast}){
  if(warning)return 'Consulte os alertas antes de sair';
- if(fast)return 'Chuva forte ou subindo rápido. Evite sair agora e consulte os alertas';
+ if(fast)return 'Chuva em nível de alerta ou aumentando rápido. Evite sair agora e consulte os alertas';
  if(!bins.length||mm==null)return 'Dados insuficientes para orientar';
  if(bins.some(b=>[95,96,99].includes(b.code)))return 'Há previsão de trovoadas. Consulte os alertas';
  if(!verified)return 'Confira os avisos oficiais antes de sair';
@@ -1569,7 +1569,7 @@ function renderOuting(){
  const verified=G.stageLive&&ALIVE&&!checking&&now-last<15*60000;
  const answer=outingAdvice({warning,verified,mm:q?Math.max(...points.map(p=>p.v)):null,confident,bins,fast:PP.fast.length>0||PP.heavy.length>0});
  const semCob=PP.inconclusive;
- put('outAnswer',semCob?(PP.caution?answer+'. ':'')+'Resultado inconclusivo · cobertura insuficiente':answer);
+ put('outAnswer',semCob?(PP.caution?answer+'. ':'')+'Sem medição local suficiente':answer);
  $('singleGauge').hidden=points.length!==1;
  put('outConfidence',!q||!bins.length?'Confiança indisponível':!timely?'Baixa confiança · leitura atrasada':!confident?(points.length===1?'Baixa confiança':'Baixa confiança · leituras divergentes'):'Confiança local normal · estações concordam');
  card.dataset.caution=String(Boolean(warning||!verified||!confident));
@@ -1585,7 +1585,7 @@ function renderNow(){
  const WX=currentHome();weekPanel(WX);
  const rows=G.rows.filter(r=>has(r[1])&&(!G.live||mapRainUsable(r,true))),rn=rows.filter(r=>r[1]>0);
  const el=$('nowRain');
- if(!G.live||!rows.length){el.className='nrain';el.textContent='Chuva inconclusiva · sem medição recente de 1 h.'}else if(rn.length){rn.sort((a,b)=>b[1]-a[1]);el.className='nrain wet';el.innerHTML=`<b>${G.live?'Chuva registrada na última hora':'No retrato de '+G.at+', chuva na hora anterior'} em ${rn.length} de ${rows.length} estações.</b> Mais forte: ${rn.slice(0,3).map(r=>r[0]+' ('+f1(r[1])+' mm na última hora)').join(', ')}.`;}
+ if(!G.live||!rows.length){el.className='nrain';el.textContent='Sem medição recente de chuva na última hora.'}else if(rn.length){rn.sort((a,b)=>b[1]-a[1]);el.className='nrain wet';el.innerHTML=`<b>${G.live?'Chuva registrada na última hora':'No retrato de '+G.at+', chuva na hora anterior'} em ${rn.length} de ${rows.length} estações.</b> Mais forte: ${rn.slice(0,3).map(r=>r[0]+' ('+f1(r[1])+' mm na última hora)').join(', ')}.`;}
  else if(policy().caution){el.className='nrain wet';el.textContent=policyText(policy())[0]+'. Sem registro de chuva na última hora nos pontos consultados. Isso não descarta pancadas.'}
  else{el.className='nrain dry';el.innerHTML=`<b>${G.live?'Nenhuma chuva registrada na última hora':'No retrato de '+G.at+', sem chuva na hora anterior'} nas ${rows.length} estações.</b>`;}
  $('nowStage').innerHTML=`<span class="pill lg">Estágio da Defesa Civil</span> <b class="mono">${G.stage||'—'}${velho(G.stageLive)}</b>`;
@@ -2575,9 +2575,9 @@ function policyText(P){
  if(P.fromSaved)return['Último aviso salvo às '+hhmm(SAVED.t)+', sem confirmação','Consulte os canais oficiais ou ligue 199.'];
  if(P.official&&(P.stageHigh||P.warnActive.length))return['Aviso oficial',(P.stageHigh?'Estágio: '+st+'. ':'')+(P.warnActive.length?'INMET: '+P.warnActive.map(a=>a.desc+' ('+a.sev+')').join('; ')+'. ':'')+'O aviso oficial prevalece sobre qualquer estimativa do Malha Viva.'];
  if(P.official)return['Há aviso oficial para hoje',P.warns.map(a=>a.desc+' ('+alertWindow(a)+')').join('; ')+'. Confira os alertas antes de sair.'];
- if(P.fast.length||P.heavy.length)return['Chuva forte ou subindo rápido',(P.fast.map(f=>f.n+' +'+f1(f.d)+' mm em '+f.min+' min').concat(P.heavy.map(r=>r[0]+' '+f1(r[1])+' mm na última hora'))).slice(0,3).join('; ')+'. Medição de pluviômetro. Consulte os canais oficiais.'];
+ if(P.fast.length||P.heavy.length)return['Chuva em nível de alerta ou aumentando rápido',(P.fast.map(f=>f.n+' +'+f1(f.d)+' mm em '+f.min+' min').concat(P.heavy.map(r=>r[0]+' '+f1(r[1])+' mm na última hora'))).slice(0,3).join('; ')+'. Medição de pluviômetro. Consulte os canais oficiais.'];
  if(P.dados)return['Dados incompletos ou atrasados','Ausência de dado não significa ausência de risco. '+(P.live?'':'Alguma fonte oficial não respondeu. ')+(P.noGauge?'Sem leitura recente de pluviômetro. ':'')];
- return['Sem aviso oficial e sem chuva forte medida','Descreve só as fontes consultadas agora. Não garante segurança.'];
+ return['Sem aviso oficial ou medição em nível de alerta','Descreve só as fontes consultadas agora. Não garante segurança.'];
 }
 function renderPolicyBars(P){
  const t=policyText(P);
@@ -2618,12 +2618,12 @@ function renderEmerg(P){
  const first=a=>String(a||'').trim().split(/(?<=[.!?])\s+/)[0];
  const warn=P.warnActive;
  const rows=P.measured.filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]);
- let h='<h3>'+esc(P.fromSaved?'Último aviso oficial salvo, sem conexão para confirmar':P.official?'Aviso oficial':'Chuva forte medida')+'</h3>';
+ let h='<h3>'+esc(P.fromSaved?'Último aviso oficial salvo, sem conexão para confirmar':P.official?'Aviso oficial':'Chuva atingiu o limite de alerta do Malha Viva')+'</h3>';
  h+='<h4>O que está acontecendo</h4><ul>';
  h+='<li>Defesa Civil de Niterói: <b>'+esc(G.stageLive?G.stage:'estágio indisponível agora')+'</b>'+'</li>';
  for(const a of warn)h+='<li>INMET: <b>'+esc(a.desc)+'</b> ('+esc(a.sev)+') · '+esc(alertWindow(a))+(first(a.riscos)&&first(a.riscos).length<200?'<br>'+esc(first(a.riscos)):'')+'</li>';
  if(P.fromSaved&&SAVED)h+='<li>Salvo às '+esc(fmtDT(SAVED.t))+': '+esc([SAVED.stage&&'Defesa Civil em '+SAVED.stage,...(SAVED.warns||[]).map(w=>w.desc)].filter(Boolean).join(' · '))+'</li>';
- h+=!P.noGauge?(rows.length?'<li>Chuva medida na última hora: '+rows.slice(0,3).map(r=>esc(r[0])+' '+f1(r[1])+' mm ('+esc(ageTxt(rowAge(r)))+')').join('; ')+'</li>':'<li>Os pluviômetros ainda não registraram chuva na última hora. O aviso continua valendo.</li>'):'<li>Chuva inconclusiva. Sem leitura válida e recente de 1 h.</li>';
+ h+=!P.noGauge?(rows.length?'<li>Chuva medida na última hora: '+rows.slice(0,3).map(r=>esc(r[0])+' '+f1(r[1])+' mm ('+esc(ageTxt(rowAge(r)))+')').join('; ')+'</li>':'<li>Os pluviômetros ainda não registraram chuva na última hora. O aviso continua valendo.</li>'):'<li>Sem medição recente de chuva na última hora.</li>';
  for(const f of P.fast)h+='<li><b>Subindo rápido:</b> '+esc(f.n)+' +'+f1(f.d)+' mm em '+f.min+' min</li>';
  h+='</ul><p class="summer"><b>'+PANC+'</b></p>';
  h+='<h4>O que fazer</h4><ul>';
@@ -2658,7 +2658,7 @@ function renderStale(P){
  const latest=P.measured.length?Math.max(...P.measured.map(r=>r[4])):0;
  const offline=!G.live||navigator.onLine===false;
  if(!offline&&latest){bar.className=P.caution?'attention':'';bar.textContent=(P.caution?policyText(P)[0]+' · ':'')+'Pluviômetros · Atualizado às '+fmtDT(latest)+' (Defesa Civil)'+(P.delayed.length||P.old.length?' · algumas estações atrasadas':'')}
- else if(!offline){bar.className='old';bar.textContent='Chuva inconclusiva · sem leitura válida e recente de 1 h.'}
+ else if(!offline){bar.className='old';bar.textContent='Sem medição recente de chuva na última hora.'}
  else if(SAVED){bar.className='old';bar.textContent='Sem conexão com os pluviômetros. Mostrando o último estado salvo: atualizado às '+fmtDT(SAVED.t)+(SAVED.leitura?' · última leitura válida às '+fmtDT(SAVED.leitura):'')+'.'}
  else{bar.className='old';bar.textContent='Sem conexão e sem estado salvo neste aparelho. Dados de exemplo não valem como situação atual.'}
 }
@@ -2843,7 +2843,7 @@ const MVCobertura=(()=>{
   const estimativa=nivel==='insuficiente'?null:estimar(usadas,ponto);
   return {
    nivel,motivo,estimativa,
-   chuva:estimativa===null?'inconclusivo':estimativa>=cfg.chuva?'chuva':'sem chuva registrada',
+   chuva:estimativa===null?'sem medição':estimativa>=cfg.chuva?'chuva':'sem chuva registrada',
    validas:usadas.length,
    maisProximaKm:comD.length?+comD[0].d.toFixed(2):null,
    idadeMaxMin:usadas.length?Math.round(Math.max(...usadas.map(q=>q.idade))):null,
@@ -2857,7 +2857,7 @@ const MVCobertura=(()=>{
  function textoCobertura(r,bairro,oficial){
   const f=v=>v.toFixed(1).replace('.',',');
   const base=r.nivel==='insuficiente'
-   ?`${NOME.insuficiente} em ${bairro}: resultado inconclusivo. ${r.motivo}. Não dá para saber se está chovendo agora aí. Falta de dado não quer dizer tempo seco.`
+   ?`${NOME.insuficiente} em ${bairro}: sem medição suficiente. ${r.motivo}. Não dá para saber se está chovendo agora aí. Falta de dado não quer dizer tempo seco.`
    :`${NOME[r.nivel]} em ${bairro} (${r.motivo}; leitura mais antiga há ${r.idadeMaxMin} min). `+
     (r.chuva==='chuva'?`Chuva estimada de ${f(r.estimativa)} mm na última hora.`:`Estimativa de ${f(r.estimativa)} mm na última hora, abaixo do limiar de 0,5 mm.`);
   const cautela=r.nivel==='alta'?'':' Use como indicação, não como medida exata.';
@@ -2885,8 +2885,8 @@ function cobAvaliar(i,now=Date.now()){
 }
 function cobCurto(i){
  const P=policy(i),r=P.coverage,o=cobOficial(P),f=v=>v.toFixed(1).replace('.',',');
- const pre=o.ativo?'⚠ '+(P.fromSaved?'Aviso oficial salvo, sem confirmação':P.emergency?'Aviso oficial em vigor':'Aviso oficial para hoje')+' · ':P.caution?'Chuva forte ou subindo rápido · ':'';
- if(r.nivel==='insuficiente')return pre+'Cobertura insuficiente · inconclusivo · '+r.motivo+' · sem dado não é tempo seco · experimental';
+ const pre=o.ativo?'⚠ '+(P.fromSaved?'Aviso oficial salvo, sem confirmação':P.emergency?'Aviso oficial em vigor':'Aviso oficial para hoje')+' · ':P.caution?'Chuva em nível de alerta ou aumentando rápido · ':'';
+ if(r.nivel==='insuficiente')return pre+'Sem medição suficiente · '+r.motivo+' · sem dado não é tempo seco · experimental';
  return pre+MVCobertura.NOME[r.nivel]+' · '+r.validas+(r.validas===1?' pluviômetro':' pluviômetros')+' · leitura de até '+r.idadeMaxMin+' min · estimativa de '+f(r.estimativa)+' mm na última hora'+' · experimental';
 }
 function cobBrisa(i,r,P){const b=mapGeo().bairros[i];return (P.caution&&!P.official?policyText(P)[0]+'. ':'')+MVCobertura.textoCobertura(r,b.name,cobOficial(P))}

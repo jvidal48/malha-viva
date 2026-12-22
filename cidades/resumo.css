@@ -42,3 +42,5 @@ body[data-nivel=amarelo] #mvTop #mvAction{background:#fff4d2;color:#543400}
 body[data-nivel=vermelho] #mvTop #mvQuick{padding:10px 12px;margin:5px 0}
 body[data-nivel=vermelho] #mvTop #mvQuick .mvLine{margin-top:4px;padding:5px 0}
 body[data-nivel=vermelho] #mvTop #mvQuick #mvAction{padding:9px}
+#mvQuick #mvRain small{font-size:.85rem;line-height:1.4;color:#465d69}
+#mvQuick #mvRainSource{color:#07575b;text-decoration:underline}

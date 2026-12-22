@@ -1,0 +1,23 @@
+390 nit ['inicio', 390, 505.109375, 'amarelo', None]
+INMET · Perigo Potencial agora–12:00 · 2% · 0,0 mm / 12:00–13:00 · 12% · 0,0 mm / 13:00–13:15 · 26% · 0,0 mm · O modelo pode subestimar pancadas.
+390 rio ['inicio', 390, 450.96875, 'amarelo', 1]
+COR · Estágio 2 Previsão local indisponível
+390 sg ['inicio', 390, 450.96875, '', 0]
+Avisos sem confirmação · consultar Previsão local indisponível
+360 nit ['inicio', 360, 505.109375, 'amarelo', None]
+360 rio ['inicio', 360, 492.390625, 'amarelo', 1]
+360 sg ['inicio', 360, 492.390625, '', 0]
+768 nit ['inicio', 768, 439.515625, 'amarelo', None]
+768 rio ['inicio', 768, 418.703125, 'amarelo', 1]
+768 sg ['inicio', 768, 418.703125, '', 0]
+1100 nit ['inicio', 1100, 418.703125, 'amarelo', None]
+1100 rio ['inicio', 1100, 418.703125, 'amarelo', 1]
+1100 sg ['inicio', 1100, 418.703125, '', 0]
+OK · entrada sem bairro e seleção de Icaraí
+OK · Precisão com dados reais de 19 a 21/12, comparação e retirada do acerto geral
+OK · teste sintético de Atenção + 0,5 e aviso oficial primeiro
+OK · link SMS, página de privacidade
+OK · 1/28 no recorte do Cemaden e 0/28 no teste sem acumulados
+Online Leitura mais recente da rede · 22/12, 11:05 1797948300000
+Cache ['malha-publico-c466b3387beaaaeccb6f31f5']
+Offline Sem rede · Última leitura salva · 22/12, 11:05

@@ -61,7 +61,7 @@ for(const slug of ['rio','sg']){
  panel.onchange({target:{id:'gauge',value:run('city.stations[1].id')}});
  assert.match(panel.html,/Sem dado válido em 96 h/);
  panel.onchange({target:{id:'gauge',value:''}});
- assert.match(panel.html,/Chuva local inconclusiva/);
+ assert.match(panel.html,/Sem medição de chuva/);
  run('state={};render()');
  assert.match(panel.html,/0 de \d+ estações/);
  console.log('OK',slug,'· quatro períodos, zoom, estação, dados vencidos e ausentes');

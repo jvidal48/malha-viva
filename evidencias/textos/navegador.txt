@@ -1,0 +1,305 @@
+OK 390 nit abertura vermelha + ajuda
+OK 390 nit orientação vermelho
+OK 390 nit reabertura offline
+OK 390 nit legado sem cor
+OK 390 nit expiração 6h
+OK 390 nit sem aviso
+OK 390 nit amarelo seco
+OK 390 nit zero distante sem cobertura local
+OK 390 nit ausência de medição
+OK 390 nit laranja futuro
+OK 390 nit ajuda sem alerta
+OK 390 nit camada de apoio
+OK 390 nit 5 abas e dimensões
+OK 390 nit Defesa Civil por extenso
+OK 390 nit cartão 0 mm, 20 min · zero
+OK 390 nit cartão 0.01 mm, 5 min · fraca
+OK 390 nit cartão 4.99 mm, 5 min · fraca
+OK 390 nit cartão 5 mm, 5 min · moderada
+OK 390 nit cartão 10 mm, 5 min · moderada
+OK 390 nit alerta sem confundir intensidade
+OK 390 nit cartão 24.99 mm, 5 min · moderada
+OK 390 nit cartão 25 mm, 5 min · forte
+OK 390 nit cartão 50 mm, 5 min · forte
+OK 390 nit cartão 50.01 mm, 5 min · forte
+OK 390 nit cartão None mm, 5 min · ausente
+OK 390 nit cartão 0 mm, 21 min · atrasada
+OK 390 nit cartão 12 mm, 21 min · atrasada
+OK 390 rio abertura vermelha + ajuda
+OK 390 rio reabertura offline
+OK 390 rio legado sem cor
+OK 390 rio expiração 6h
+OK 390 rio COR 1
+OK 390 rio COR 2
+OK 390 rio COR 3
+OK 390 rio COR 4
+OK 390 rio COR 5
+OK 390 rio zero distante sem cobertura local
+OK 390 rio futuro regional
+OK 390 rio ajuda sem alerta
+OK 390 rio link de apoio
+OK 390 rio 5 abas e dimensões
+OK 390 rio cartão 0 mm, 20 min · zero
+OK 390 rio cartão 0.01 mm, 5 min · fraca
+OK 390 rio cartão 4.99 mm, 5 min · fraca
+OK 390 rio cartão 5 mm, 5 min · moderada
+OK 390 rio cartão 10 mm, 5 min · moderada
+OK 390 rio alerta sem confundir intensidade
+OK 390 rio cartão 24.99 mm, 5 min · moderada
+OK 390 rio cartão 25 mm, 5 min · forte
+OK 390 rio cartão 50 mm, 5 min · forte
+OK 390 rio cartão 50.01 mm, 5 min · forte
+OK 390 rio cartão None mm, 5 min · ausente
+OK 390 rio cartão 0 mm, 21 min · atrasada
+OK 390 rio cartão 12 mm, 21 min · atrasada
+OK 390 sg abertura vermelha + ajuda
+OK 390 sg reabertura offline
+OK 390 sg legado sem cor
+OK 390 sg expiração 6h
+OK 390 sg zero distante sem cobertura local
+OK 390 sg futuro regional
+OK 390 sg ajuda sem alerta
+OK 390 sg link de apoio
+OK 390 sg 5 abas e dimensões
+OK 390 sg cartão 0 mm, 20 min · zero
+OK 390 sg cartão 0.01 mm, 5 min · fraca
+OK 390 sg cartão 4.99 mm, 5 min · fraca
+OK 390 sg cartão 5 mm, 5 min · moderada
+OK 390 sg cartão 10 mm, 5 min · moderada
+OK 390 sg alerta sem confundir intensidade
+OK 390 sg cartão 24.99 mm, 5 min · moderada
+OK 390 sg cartão 25 mm, 5 min · forte
+OK 390 sg cartão 50 mm, 5 min · forte
+OK 390 sg cartão 50.01 mm, 5 min · forte
+OK 390 sg cartão None mm, 5 min · ausente
+OK 390 sg cartão 0 mm, 21 min · atrasada
+OK 390 sg cartão 12 mm, 21 min · atrasada
+OK 360 nit abertura vermelha + ajuda
+OK 360 nit orientação vermelho
+OK 360 nit reabertura offline
+OK 360 nit legado sem cor
+OK 360 nit expiração 6h
+OK 360 nit sem aviso
+OK 360 nit amarelo seco
+OK 360 nit zero distante sem cobertura local
+OK 360 nit ausência de medição
+OK 360 nit laranja futuro
+OK 360 nit ajuda sem alerta
+OK 360 nit camada de apoio
+OK 360 nit 5 abas e dimensões
+OK 360 nit Defesa Civil por extenso
+OK 360 nit cartão 0 mm, 20 min · zero
+OK 360 nit cartão 0.01 mm, 5 min · fraca
+OK 360 nit cartão 4.99 mm, 5 min · fraca
+OK 360 nit cartão 5 mm, 5 min · moderada
+OK 360 nit cartão 10 mm, 5 min · moderada
+OK 360 nit alerta sem confundir intensidade
+OK 360 nit cartão 24.99 mm, 5 min · moderada
+OK 360 nit cartão 25 mm, 5 min · forte
+OK 360 nit cartão 50 mm, 5 min · forte
+OK 360 nit cartão 50.01 mm, 5 min · forte
+OK 360 nit cartão None mm, 5 min · ausente
+OK 360 nit cartão 0 mm, 21 min · atrasada
+OK 360 nit cartão 12 mm, 21 min · atrasada
+OK 360 rio abertura vermelha + ajuda
+OK 360 rio reabertura offline
+OK 360 rio legado sem cor
+OK 360 rio expiração 6h
+OK 360 rio COR 1
+OK 360 rio COR 2
+OK 360 rio COR 3
+OK 360 rio COR 4
+OK 360 rio COR 5
+OK 360 rio zero distante sem cobertura local
+OK 360 rio futuro regional
+OK 360 rio ajuda sem alerta
+OK 360 rio link de apoio
+OK 360 rio 5 abas e dimensões
+OK 360 rio cartão 0 mm, 20 min · zero
+OK 360 rio cartão 0.01 mm, 5 min · fraca
+OK 360 rio cartão 4.99 mm, 5 min · fraca
+OK 360 rio cartão 5 mm, 5 min · moderada
+OK 360 rio cartão 10 mm, 5 min · moderada
+OK 360 rio alerta sem confundir intensidade
+OK 360 rio cartão 24.99 mm, 5 min · moderada
+OK 360 rio cartão 25 mm, 5 min · forte
+OK 360 rio cartão 50 mm, 5 min · forte
+OK 360 rio cartão 50.01 mm, 5 min · forte
+OK 360 rio cartão None mm, 5 min · ausente
+OK 360 rio cartão 0 mm, 21 min · atrasada
+OK 360 rio cartão 12 mm, 21 min · atrasada
+OK 360 sg abertura vermelha + ajuda
+OK 360 sg reabertura offline
+OK 360 sg legado sem cor
+OK 360 sg expiração 6h
+OK 360 sg zero distante sem cobertura local
+OK 360 sg futuro regional
+OK 360 sg ajuda sem alerta
+OK 360 sg link de apoio
+OK 360 sg 5 abas e dimensões
+OK 360 sg cartão 0 mm, 20 min · zero
+OK 360 sg cartão 0.01 mm, 5 min · fraca
+OK 360 sg cartão 4.99 mm, 5 min · fraca
+OK 360 sg cartão 5 mm, 5 min · moderada
+OK 360 sg cartão 10 mm, 5 min · moderada
+OK 360 sg alerta sem confundir intensidade
+OK 360 sg cartão 24.99 mm, 5 min · moderada
+OK 360 sg cartão 25 mm, 5 min · forte
+OK 360 sg cartão 50 mm, 5 min · forte
+OK 360 sg cartão 50.01 mm, 5 min · forte
+OK 360 sg cartão None mm, 5 min · ausente
+OK 360 sg cartão 0 mm, 21 min · atrasada
+OK 360 sg cartão 12 mm, 21 min · atrasada
+OK 768 nit abertura vermelha + ajuda
+OK 768 nit orientação vermelho
+OK 768 nit reabertura offline
+OK 768 nit legado sem cor
+OK 768 nit expiração 6h
+OK 768 nit sem aviso
+OK 768 nit amarelo seco
+OK 768 nit zero distante sem cobertura local
+OK 768 nit ausência de medição
+OK 768 nit laranja futuro
+OK 768 nit ajuda sem alerta
+OK 768 nit camada de apoio
+OK 768 nit 5 abas e dimensões
+OK 768 nit Defesa Civil por extenso
+OK 768 nit cartão 0 mm, 20 min · zero
+OK 768 nit cartão 0.01 mm, 5 min · fraca
+OK 768 nit cartão 4.99 mm, 5 min · fraca
+OK 768 nit cartão 5 mm, 5 min · moderada
+OK 768 nit cartão 10 mm, 5 min · moderada
+OK 768 nit alerta sem confundir intensidade
+OK 768 nit cartão 24.99 mm, 5 min · moderada
+OK 768 nit cartão 25 mm, 5 min · forte
+OK 768 nit cartão 50 mm, 5 min · forte
+OK 768 nit cartão 50.01 mm, 5 min · forte
+OK 768 nit cartão None mm, 5 min · ausente
+OK 768 nit cartão 0 mm, 21 min · atrasada
+OK 768 nit cartão 12 mm, 21 min · atrasada
+OK 768 rio abertura vermelha + ajuda
+OK 768 rio reabertura offline
+OK 768 rio legado sem cor
+OK 768 rio expiração 6h
+OK 768 rio COR 1
+OK 768 rio COR 2
+OK 768 rio COR 3
+OK 768 rio COR 4
+OK 768 rio COR 5
+OK 768 rio zero distante sem cobertura local
+OK 768 rio futuro regional
+OK 768 rio ajuda sem alerta
+OK 768 rio link de apoio
+OK 768 rio 5 abas e dimensões
+OK 768 rio cartão 0 mm, 20 min · zero
+OK 768 rio cartão 0.01 mm, 5 min · fraca
+OK 768 rio cartão 4.99 mm, 5 min · fraca
+OK 768 rio cartão 5 mm, 5 min · moderada
+OK 768 rio cartão 10 mm, 5 min · moderada
+OK 768 rio alerta sem confundir intensidade
+OK 768 rio cartão 24.99 mm, 5 min · moderada
+OK 768 rio cartão 25 mm, 5 min · forte
+OK 768 rio cartão 50 mm, 5 min · forte
+OK 768 rio cartão 50.01 mm, 5 min · forte
+OK 768 rio cartão None mm, 5 min · ausente
+OK 768 rio cartão 0 mm, 21 min · atrasada
+OK 768 rio cartão 12 mm, 21 min · atrasada
+OK 768 sg abertura vermelha + ajuda
+OK 768 sg reabertura offline
+OK 768 sg legado sem cor
+OK 768 sg expiração 6h
+OK 768 sg zero distante sem cobertura local
+OK 768 sg futuro regional
+OK 768 sg ajuda sem alerta
+OK 768 sg link de apoio
+OK 768 sg 5 abas e dimensões
+OK 768 sg cartão 0 mm, 20 min · zero
+OK 768 sg cartão 0.01 mm, 5 min · fraca
+OK 768 sg cartão 4.99 mm, 5 min · fraca
+OK 768 sg cartão 5 mm, 5 min · moderada
+OK 768 sg cartão 10 mm, 5 min · moderada
+OK 768 sg alerta sem confundir intensidade
+OK 768 sg cartão 24.99 mm, 5 min · moderada
+OK 768 sg cartão 25 mm, 5 min · forte
+OK 768 sg cartão 50 mm, 5 min · forte
+OK 768 sg cartão 50.01 mm, 5 min · forte
+OK 768 sg cartão None mm, 5 min · ausente
+OK 768 sg cartão 0 mm, 21 min · atrasada
+OK 768 sg cartão 12 mm, 21 min · atrasada
+OK 1100 nit abertura vermelha + ajuda
+OK 1100 nit orientação vermelho
+OK 1100 nit reabertura offline
+OK 1100 nit legado sem cor
+OK 1100 nit expiração 6h
+OK 1100 nit sem aviso
+OK 1100 nit amarelo seco
+OK 1100 nit zero distante sem cobertura local
+OK 1100 nit ausência de medição
+OK 1100 nit laranja futuro
+OK 1100 nit ajuda sem alerta
+OK 1100 nit camada de apoio
+OK 1100 nit 5 abas e dimensões
+OK 1100 nit Defesa Civil por extenso
+OK 1100 nit cartão 0 mm, 20 min · zero
+OK 1100 nit cartão 0.01 mm, 5 min · fraca
+OK 1100 nit cartão 4.99 mm, 5 min · fraca
+OK 1100 nit cartão 5 mm, 5 min · moderada
+OK 1100 nit cartão 10 mm, 5 min · moderada
+OK 1100 nit alerta sem confundir intensidade
+OK 1100 nit cartão 24.99 mm, 5 min · moderada
+OK 1100 nit cartão 25 mm, 5 min · forte
+OK 1100 nit cartão 50 mm, 5 min · forte
+OK 1100 nit cartão 50.01 mm, 5 min · forte
+OK 1100 nit cartão None mm, 5 min · ausente
+OK 1100 nit cartão 0 mm, 21 min · atrasada
+OK 1100 nit cartão 12 mm, 21 min · atrasada
+OK 1100 rio abertura vermelha + ajuda
+OK 1100 rio reabertura offline
+OK 1100 rio legado sem cor
+OK 1100 rio expiração 6h
+OK 1100 rio COR 1
+OK 1100 rio COR 2
+OK 1100 rio COR 3
+OK 1100 rio COR 4
+OK 1100 rio COR 5
+OK 1100 rio zero distante sem cobertura local
+OK 1100 rio futuro regional
+OK 1100 rio ajuda sem alerta
+OK 1100 rio link de apoio
+OK 1100 rio 5 abas e dimensões
+OK 1100 rio cartão 0 mm, 20 min · zero
+OK 1100 rio cartão 0.01 mm, 5 min · fraca
+OK 1100 rio cartão 4.99 mm, 5 min · fraca
+OK 1100 rio cartão 5 mm, 5 min · moderada
+OK 1100 rio cartão 10 mm, 5 min · moderada
+OK 1100 rio alerta sem confundir intensidade
+OK 1100 rio cartão 24.99 mm, 5 min · moderada
+OK 1100 rio cartão 25 mm, 5 min · forte
+OK 1100 rio cartão 50 mm, 5 min · forte
+OK 1100 rio cartão 50.01 mm, 5 min · forte
+OK 1100 rio cartão None mm, 5 min · ausente
+OK 1100 rio cartão 0 mm, 21 min · atrasada
+OK 1100 rio cartão 12 mm, 21 min · atrasada
+OK 1100 sg abertura vermelha + ajuda
+OK 1100 sg reabertura offline
+OK 1100 sg legado sem cor
+OK 1100 sg expiração 6h
+OK 1100 sg zero distante sem cobertura local
+OK 1100 sg futuro regional
+OK 1100 sg ajuda sem alerta
+OK 1100 sg link de apoio
+OK 1100 sg 5 abas e dimensões
+OK 1100 sg cartão 0 mm, 20 min · zero
+OK 1100 sg cartão 0.01 mm, 5 min · fraca
+OK 1100 sg cartão 4.99 mm, 5 min · fraca
+OK 1100 sg cartão 5 mm, 5 min · moderada
+OK 1100 sg cartão 10 mm, 5 min · moderada
+OK 1100 sg alerta sem confundir intensidade
+OK 1100 sg cartão 24.99 mm, 5 min · moderada
+OK 1100 sg cartão 25 mm, 5 min · forte
+OK 1100 sg cartão 50 mm, 5 min · forte
+OK 1100 sg cartão 50.01 mm, 5 min · forte
+OK 1100 sg cartão None mm, 5 min · ausente
+OK 1100 sg cartão 0 mm, 21 min · atrasada
+OK 1100 sg cartão 12 mm, 21 min · atrasada
+0 falhas

@@ -200,7 +200,7 @@ function summary(P){
  const nearby=P.nearby[0],next=P.usable[0];
  if(!nearby&&loading&&!state.cemaden)return 'Consultando os pluviômetros…';
  const remote=next?' Estação mais próxima com dados, a '+fmt(next.d,' km')+' do ponto de referência do bairro · '+reading(next)+'. Essa medição vale apenas para a estação.':' Nenhuma estação com leitura válida de 1 h no município nesta consulta.';
- return (nearby?reading(nearby)+' · '+fmt(nearby.d,' km')+' do ponto de referência.':'Chuva local inconclusiva. Sem leitura válida em até 2 km.'+remote)+
+ return (nearby?reading(nearby)+' · '+fmt(nearby.d,' km')+' do ponto de referência.':'Sem medição de chuva em até 2 km.'+remote)+
  (P.heavy.length?' Maior valor da rede local em 1 h · '+reading([...P.heavy].sort((a,b)=>b.mm1h-a.mm1h)[0])+'.':'');
 }
 function coverage(P){
@@ -219,7 +219,7 @@ function brisa(P,q){
   return prefix+'Modelo para '+esc(area.n)+' · vento médio '+fmt(avg,' km/h',0)+' e rajada '+fmt(gust,' km/h',0)+'. '+(avg===null||gust===null?'Há dados indisponíveis. ':'')+'Rajadas são picos de curta duração.';
  }
  const nearby=P.nearby[0];
- const local=!nearby?'Chuva local inconclusiva. Sem leitura válida em até 2 km. ':P.now-nearby.lidaMs>1200000?'A leitura mais próxima está atrasada. ':nearby.mm1h>0?'Houve chuva registrada na última hora em '+esc(nearby.nome)+'. ':'';
+ const local=!nearby?'Sem medição de chuva em até 2 km. ':P.now-nearby.lidaMs>1200000?'A leitura mais próxima está atrasada. ':nearby.mm1h>0?'Houve chuva registrada na última hora em '+esc(nearby.nome)+'. ':'';
  const caution=P.warning?'A previsão pode subestimar pancadas. Consulte os comunicados antes de sair. ':'';
  if(q==='sair'&&P.warning)return prefix+caution+summary(P);
  if(!P.wx)return prefix+caution+local+missing();
@@ -330,7 +330,7 @@ function map(P){
  const details=focus?`<strong>${esc(focus.nome)}</strong><span>${fmt(focus.d,' km')} do ponto de referência de ${esc(area.n)}</span>
  <b>${value(focus)===null?'Sem dado válido':fmt(value(focus))} em ${hours} h</b>
  <span>${focus.lidaMs?'Leitura de '+stamp(focus.lidaMs)+(!focus.valid?' · vencida':P.now-focus.lidaMs>1200000?' · atrasada':''):'Sem leitura'}</span>`:
- `<strong>${esc(area.n)}</strong><span>${loading&&!state.cemaden?'Consultando estações…':'Chuva local inconclusiva. Sem leitura válida de '+hours+' h em até 2 km do ponto de referência.'}</span>`;
+ `<strong>${esc(area.n)}</strong><span>${loading&&!state.cemaden?'Consultando estações…':'Sem medição de chuva em '+hours+' h em até 2 km do ponto de referência.'}</span>`;
  const peak=ranked[0];
  const cur=P.wx?.current;
  const metrics=cur?`<div class="conditions">${[['Umidade',n(cur.relative_humidity_2m,0,100),'%'],['Vento',n(cur.wind_speed_10m),' km/h'],['Rajada',n(cur.wind_gusts_10m),' km/h']].map(([name,v,u])=>`<span>${name}<b>${fmt(v,u,0)}</b></span>`).join('')}</div>`:'';

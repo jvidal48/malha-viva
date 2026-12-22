@@ -199,7 +199,7 @@ function drift(target,points,speed,direction,now){
   const minutes=along*60/speed-(now-x.lidaMs)/60000;
   if(cross<=2&&minutes>=5&&minutes<=120)estimates.push(minutes);
  }
- if(estimates.length<2)return 'Faltam duas estações com chuva na direção de onde vem o vento. A chegada é inconclusiva.';
+ if(estimates.length<2)return 'Faltam duas estações com chuva na direção de onde vem o vento. Não dá para estimar quando a chuva chega.';
  estimates.sort((a,b)=>a-b);
  const i=estimates.findIndex((v,j)=>j&&v-estimates[j-1]<=30);
  if(i<1)return 'Os tempos projetados pelas estações divergem. Sem estimativa confiável.';
@@ -327,7 +327,7 @@ topBox.innerHTML=`<button id="mvBanner" aria-label="Abrir avisos oficiais"></but
 <div class="mvBrand">Malha Viva <span></span></div>
 <label>Bairro<select id="mvDistrict"></select></label>
 <div id="mvOffline"></div>
-<div class="mvLine"><b>Está chovendo?</b><span id="mvRain"></span></div>
+<div class="mvLine" id="mvRain"><b id="mvRainText"></b><small><span id="mvRainData"></span> <a id="mvRainSource" href="https://cor.rio/forte-ou-muito-forte-fraca-moderada-voce-sabe-como-a-meteorologia-classifica-a-intensidade-da-chuva/" target="_blank" rel="noopener noreferrer" title="Em 1 h, fraca abaixo de 5 mm, moderada de 5 a menos de 25 mm e forte a partir de 25 mm. Acima de 50 mm, o COR.Rio classifica como muito forte." hidden>Faixas do COR.Rio</a></small></div>
 <div class="mvLine"><b>Próximas 2 h · previsão</b><span id="mvNext"></span></div>
 <div class="mvLine" id="mvAction"><b>O que fazer</b><span></span></div>
 </section>
@@ -383,11 +383,11 @@ function refreshSummary(){
  const start=nit?a.t0:a.start;
  return (a.sev||a.desc)+(start>P.now?(mvHojeFuturo(start,P.now)?' a partir das '+fmt(start):' · previsto para '+new Date(start).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})):'');
  }))];
- const stage=nit?(P.stageHigh?'DC · '+G.stage:''):P.cor||P.savedStage?'COR · '+(P.cor?.title||P.savedStage):'';
+ const stage=nit?(P.stageHigh?'Defesa Civil · '+G.stage:''):P.cor||P.savedStage?'COR · '+(P.cor?.title||P.savedStage):'';
  const previous=P.fromSaved?'Último aviso salvo às '+fmt(P.savedAt)+', sem confirmação':'';
  const banner=el('mvBanner');
  const desc=[previous,stage,levels.length?'INMET · '+levels.join(' / '):''].filter(Boolean).join(' · ');
- banner.textContent=desc|| (P.heavy.length?'Chuva forte medida · ver avisos':(nit?P.live:P.info&&!P.info.uncertain)?'Consultar avisos oficiais':'Avisos sem confirmação · consultar');
+ banner.textContent=desc|| (P.heavy.length?'Chuva atingiu o limite de alerta do Malha Viva':(nit?P.live:P.info&&!P.info.uncertain)?'Consultar avisos oficiais':'Avisos sem confirmação · consultar');
  banner.title=banner.textContent;banner.setAttribute('aria-label',banner.textContent+' · abrir alertas');
  banner.dataset.color=P.color;
  document.body.dataset.nivel=P.color;
@@ -399,23 +399,32 @@ function refreshSummary(){
  try{if(lastReading)localStorage.setItem(cacheKey,String(lastReading));else lastData=Number(localStorage.getItem(cacheKey))}catch{}
  el('mvOffline').textContent=(!navigator.onLine?'Sem rede · ':'')+(lastData?(lastReading?'Leitura mais recente da rede · ':'Última leitura salva · ')+new Date(lastData).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Sem horário de leitura disponível');
  topBox.querySelector('.mvBrand span').textContent=cities[cityKey]+(nit?'':' · em teste · '+rows.length+'/'+city.stations.length+' com leitura de 1 h');
- let rain,forecast;
+ const local=nit?localGauges(mapGeo().bairros[home.area]):P.nearby;
+ // Só descreva a última hora com leituras de até 20 minutos. Entre as próximas,
+ // use a mais perto com chuva, para um zero não encobrir outra medição positiva.
+ const recent=local.filter(x=>P.now-(nit?x.at:x.lidaMs)<=1200000);
+ const reading=recent.find(x=>(nit?x.v:x.mm1h)>0)||recent[0];
+ const mm=reading&&(nit?reading.v:reading.mm1h);
+ const intensity=mm>=25?'forte':mm>=5?'moderada':'fraca';
+ const noArea=nit&&home.area<0;
+ el('mvRainText').textContent=noArea?'Selecione seu bairro':!reading?'Não temos medição perto de você agora':
+  mm===0?'Nenhuma chuva medida perto de você na última hora':'Choveu perto de você na última hora · Chuva '+intensity;
+ const station=reading||local[0];
+ el('mvRainData').textContent=noArea?'Veja a chuva medida na última hora.':!station?'Sem medição em até 2 km do centro do bairro.':
+  (reading?'':'Leitura atrasada · ')+(nit?station.n:station.nome)+' · '+(nit?station.v:station.mm1h).toLocaleString('pt-BR',{maximumFractionDigits:10})+' mm em 1 h · '+fmt(nit?station.at:station.lidaMs)+(mm>50?' · Muito forte na escala do COR.Rio.':mm>0?' ·':'');
+ el('mvRainSource').hidden=!(mm>0);
+ let forecast;
  if(nit){
- rain=home.area<0?'Selecione o bairro para ver a última hora.':(el('outGauge').textContent.startsWith('Sem dado')?'Inconclusivo · ':el('outGauge').textContent.startsWith('0,0 mm')?'Sem registro · ':'')+el('outGauge').textContent+' · última hora';
  forecast=home.area<0?'Selecione um bairro.':el('outForecast').textContent;
  }else{
- const x=P.nearby[0];
- rain=x?x.nome+' · '+x.mm1h.toLocaleString('pt-BR')+' mm na última hora · '+fmt(x.lidaMs):'Inconclusivo · sem leitura válida em até 2 km.';
  const h=P.wx?.hourly,pp=[];
  if(h)for(let t=Math.floor(P.now/hour)*hour+hour;t<=Math.ceil((P.now+2*hour)/hour)*hour;t+=hour)pp.push(h.precipitation_probability?.[h.time.indexOf(iso(t))]);
  forecast=pp.length&&pp.every(p=>Number.isFinite(p)&&p>=0&&p<=100)?'Maior chance por hora · '+Math.max(...pp)+'%':'Previsão local indisponível';
  }
- el('mvRain').textContent=rain;
  el('mvNext').textContent=forecast;
  const future=notices.some(a=>mvHojeFuturo(nit?a.t0:a.start,P.now));
  const wet=rows.some(x=>(nit?x[1]:x.mm1h)>0);
  // A cor considera a rede municipal. A afirmação de tempo seco exige cobertura local.
- const local=nit?localGauges(mapGeo().bairros[home.area]):P.nearby;
  const dry=!wet&&local.some(x=>(nit?x.v:x.mm1h)===0&&P.now-(nit?x.at:x.lidaMs)<=1200000);
  const red='Não atravesse alagamentos. Afaste-se de encostas. Ligue 199.';
  let advice='Confira os avisos e as condições locais antes de sair.';
@@ -423,7 +432,7 @@ function refreshSummary(){
  else if(P.color==='vermelho')advice=red;
  else if(P.fromSaved)advice='Aviso sem confirmação. Consulte a Defesa Civil antes de sair.';
  else if(future)advice='Aviso previsto para hoje. Confira o horário e as orientações oficiais antes de sair.';
- else if(P.color==='amarelo')advice=dry?'Aviso em vigor, sem chuva medida agora. Confira antes de sair.':wet?'Aviso em vigor e chuva registrada. Siga as orientações oficiais.':'Aviso em vigor. Medição de chuva inconclusiva. Confira antes de sair.';
+ else if(P.color==='amarelo')advice=dry?'Aviso em vigor, sem chuva medida agora. Confira antes de sair.':wet?'Aviso em vigor e chuva registrada. Siga as orientações oficiais.':'Aviso em vigor. Sem medição local recente. Confira antes de sair.';
  el('mvAction').lastElementChild.textContent=advice;
 }
 window.mvResumo=refreshSummary;

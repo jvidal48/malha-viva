@@ -54,7 +54,7 @@ const MVCobertura=(()=>{
   const estimativa=nivel==='insuficiente'?null:estimar(usadas,ponto);
   return {
    nivel,motivo,estimativa,
-   chuva:estimativa===null?'inconclusivo':estimativa>=cfg.chuva?'chuva':'sem chuva registrada',
+   chuva:estimativa===null?'sem medição':estimativa>=cfg.chuva?'chuva':'sem chuva registrada',
    validas:usadas.length,
    maisProximaKm:comD.length?+comD[0].d.toFixed(2):null,
    idadeMaxMin:usadas.length?Math.round(Math.max(...usadas.map(q=>q.idade))):null,
@@ -68,7 +68,7 @@ const MVCobertura=(()=>{
  function textoCobertura(r,bairro,oficial){
   const f=v=>v.toFixed(1).replace('.',',');
   const base=r.nivel==='insuficiente'
-   ?`${NOME.insuficiente} em ${bairro}: resultado inconclusivo. ${r.motivo}. Não dá para saber se está chovendo agora aí. Falta de dado não quer dizer tempo seco.`
+   ?`${NOME.insuficiente} em ${bairro}: sem medição suficiente. ${r.motivo}. Não dá para saber se está chovendo agora aí. Falta de dado não quer dizer tempo seco.`
    :`${NOME[r.nivel]} em ${bairro} (${r.motivo}; leitura mais antiga há ${r.idadeMaxMin} min). `+
     (r.chuva==='chuva'?`Chuva estimada de ${f(r.estimativa)} mm na última hora.`:`Estimativa de ${f(r.estimativa)} mm na última hora, abaixo do limiar de 0,5 mm.`);
   const cautela=r.nivel==='alta'?'':' Use como indicação, não como medida exata.';

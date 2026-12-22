@@ -30,7 +30,7 @@ const load=fallback(async url=>{calls.push(url);if(url.startsWith('/'))throw Err
 assert.equal(await load('inmet','https://example.org'),7);
 assert.deepEqual(calls,['/api/regional/inmet','https://example.org']);
 const summary=Function('reading','fmt','loading',extract('function summary(P)','function coverage(P)')+';return summary')(x=>x.nome,(x,u)=>x+u,false);
-assert.match(summary({nearby:[],usable:[{nome:'Arsenal',d:8}],heavy:[]}),/inconclusiva.*8 km.*Arsenal.*apenas para a estação/);
+assert.match(summary({nearby:[],usable:[{nome:'Arsenal',d:8}],heavy:[]}),/Sem medição.*8 km.*Arsenal.*apenas para a estação/);
 assert.match(summary({nearby:[],usable:[],heavy:[]}),/Nenhuma estação/);
 console.log('OK falha do servidor, falta de medição local e estação distante');
 for(const path of ['telas','telas.html','regional','cidades/mural.js','cidades/comum.css']){
