@@ -19,5 +19,5 @@ OK · teste sintético de Atenção + 0,5 e aviso oficial primeiro
 OK · link SMS, página de privacidade
 OK · 1/28 no recorte do Cemaden e 0/28 no teste sem acumulados
 Online Leitura mais recente da rede · 22/12, 11:05 1797948300000
-Cache ['malha-publico-a5639b841d4f44532d63dd88']
+Cache ['malha-publico-65b3a4e2df29f99371d3e636']
 Offline Sem rede · Última leitura salva · 22/12, 11:05

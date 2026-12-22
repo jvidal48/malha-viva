@@ -1540,13 +1540,17 @@ function outingAdvice({warning,verified,mm,confident,bins,fast}){
  if(mm>0||bins.some(b=>!clear(b)))return 'Leve guarda-chuva';
  return confident?'Modelo sem chuva nas próximas 2 h. Confira os alertas antes de sair.':'Poucos dados locais. Confira antes de sair';
 }
+function localGauges(B){
+ if(!B)return [];
+ return stationPts().map(q=>({...q,d:Math.hypot((B.cx-q.lon)*KX*111.32,(B.cy-q.lat)*111.32)})).filter(q=>q.d<=IDW.radius).sort((a,b)=>a.d-b.d);
+}
 function renderOuting(){
  const i=home.area,B=mapGeo().bairros[i],W=home.local,now=Date.now();
  const put=(id,v)=>$(id).textContent=v;
  const card=$('outCard');$('singleGauge').hidden=true;
  if(!B){const PQ=policy();put('outAnswer',PQ.official?'Consulte os alertas antes de sair':PQ.caution?policyText(PQ)[0]:'Escolha seu bairro');$('outSummer').hidden=!PQ.caution;put('outArea','Niterói');$('outPick').hidden=false;$('outDetails').hidden=true;return}
  $('outPick').hidden=true;$('outDetails').hidden=false;put('outArea',B.name);
- const points=stationPts().map(q=>({...q,d:Math.hypot((B.cx-q.lon)*KX*111.32,(B.cy-q.lat)*111.32)})).filter(q=>q.d<=IDW.radius).sort((a,b)=>a.d-b.d);
+ const points=localGauges(B);
  const q=points[0],estimate=idw(points,B.cx,B.cy);
  const timely=!!q&&points.every(p=>now-p.at<=AGE_CFG.pluv.atual*60000);
  const confident=timely&&estimate.confidence==='normal'&&(points.every(p=>p.v===0)||points.every(p=>p.v>0));

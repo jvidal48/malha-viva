@@ -5,6 +5,7 @@ FALHOU 390 nit legado sem cor
 OK 390 nit expiração 6h
 OK 390 nit sem aviso
 FALHOU 390 nit amarelo seco
+FALHOU 390 nit zero distante sem cobertura local
 FALHOU 390 nit ausência de medição
 FALHOU 390 nit laranja futuro
 FALHOU 390 nit ajuda sem alerta
@@ -18,6 +19,7 @@ FALHOU 390 rio COR 2
 FALHOU 390 rio COR 3
 FALHOU 390 rio COR 4
 FALHOU 390 rio COR 5
+FALHOU 390 rio zero distante sem cobertura local
 FALHOU 390 rio futuro regional
 FALHOU 390 rio ajuda sem alerta
 OK 390 rio 5 abas e dimensões
@@ -25,6 +27,7 @@ FALHOU 390 sg abertura vermelha + ajuda
 FALHOU 390 sg reabertura offline
 FALHOU 390 sg legado sem cor
 OK 390 sg expiração 6h
+FALHOU 390 sg zero distante sem cobertura local
 FALHOU 390 sg futuro regional
 FALHOU 390 sg ajuda sem alerta
 OK 390 sg 5 abas e dimensões
@@ -35,6 +38,7 @@ FALHOU 360 nit legado sem cor
 OK 360 nit expiração 6h
 OK 360 nit sem aviso
 FALHOU 360 nit amarelo seco
+FALHOU 360 nit zero distante sem cobertura local
 FALHOU 360 nit ausência de medição
 FALHOU 360 nit laranja futuro
 FALHOU 360 nit ajuda sem alerta
@@ -48,6 +52,7 @@ FALHOU 360 rio COR 2
 FALHOU 360 rio COR 3
 FALHOU 360 rio COR 4
 FALHOU 360 rio COR 5
+FALHOU 360 rio zero distante sem cobertura local
 FALHOU 360 rio futuro regional
 FALHOU 360 rio ajuda sem alerta
 OK 360 rio 5 abas e dimensões
@@ -55,6 +60,7 @@ FALHOU 360 sg abertura vermelha + ajuda
 FALHOU 360 sg reabertura offline
 FALHOU 360 sg legado sem cor
 OK 360 sg expiração 6h
+FALHOU 360 sg zero distante sem cobertura local
 FALHOU 360 sg futuro regional
 FALHOU 360 sg ajuda sem alerta
 OK 360 sg 5 abas e dimensões
@@ -65,6 +71,7 @@ FALHOU 768 nit legado sem cor
 OK 768 nit expiração 6h
 OK 768 nit sem aviso
 FALHOU 768 nit amarelo seco
+FALHOU 768 nit zero distante sem cobertura local
 FALHOU 768 nit ausência de medição
 FALHOU 768 nit laranja futuro
 FALHOU 768 nit ajuda sem alerta
@@ -78,6 +85,7 @@ FALHOU 768 rio COR 2
 FALHOU 768 rio COR 3
 FALHOU 768 rio COR 4
 FALHOU 768 rio COR 5
+FALHOU 768 rio zero distante sem cobertura local
 FALHOU 768 rio futuro regional
 FALHOU 768 rio ajuda sem alerta
 OK 768 rio 5 abas e dimensões
@@ -85,6 +93,7 @@ FALHOU 768 sg abertura vermelha + ajuda
 FALHOU 768 sg reabertura offline
 FALHOU 768 sg legado sem cor
 OK 768 sg expiração 6h
+FALHOU 768 sg zero distante sem cobertura local
 FALHOU 768 sg futuro regional
 FALHOU 768 sg ajuda sem alerta
 OK 768 sg 5 abas e dimensões
@@ -95,6 +104,7 @@ FALHOU 1100 nit legado sem cor
 OK 1100 nit expiração 6h
 OK 1100 nit sem aviso
 FALHOU 1100 nit amarelo seco
+FALHOU 1100 nit zero distante sem cobertura local
 FALHOU 1100 nit ausência de medição
 FALHOU 1100 nit laranja futuro
 FALHOU 1100 nit ajuda sem alerta
@@ -108,6 +118,7 @@ FALHOU 1100 rio COR 2
 FALHOU 1100 rio COR 3
 FALHOU 1100 rio COR 4
 FALHOU 1100 rio COR 5
+FALHOU 1100 rio zero distante sem cobertura local
 FALHOU 1100 rio futuro regional
 FALHOU 1100 rio ajuda sem alerta
 OK 1100 rio 5 abas e dimensões
@@ -115,7 +126,8 @@ FALHOU 1100 sg abertura vermelha + ajuda
 FALHOU 1100 sg reabertura offline
 FALHOU 1100 sg legado sem cor
 OK 1100 sg expiração 6h
+FALHOU 1100 sg zero distante sem cobertura local
 FALHOU 1100 sg futuro regional
 FALHOU 1100 sg ajuda sem alerta
 OK 1100 sg 5 abas e dimensões
-92 falhas
+104 falhas

@@ -414,7 +414,9 @@ function refreshSummary(){
  el('mvNext').textContent=forecast;
  const future=notices.some(a=>mvHojeFuturo(nit?a.t0:a.start,P.now));
  const wet=rows.some(x=>(nit?x[1]:x.mm1h)>0);
- const dry=rows.length>0&&!wet&&rows.some(x=>P.now-(nit?x[4]:x.lidaMs)<=1200000);
+ // A cor considera a rede municipal. A afirmação de tempo seco exige cobertura local.
+ const local=nit?localGauges(mapGeo().bairros[home.area]):P.nearby;
+ const dry=!wet&&local.some(x=>(nit?x.v:x.mm1h)===0&&P.now-(nit?x.at:x.lidaMs)<=1200000);
  const red='Não atravesse alagamentos. Afaste-se de encostas. Ligue 199.';
  let advice='Confira os avisos e as condições locais antes de sair.';
  if(!navigator.onLine)advice='Sem conexão. '+(P.color==='vermelho'?red:'Consulte a Defesa Civil por outro canal.');

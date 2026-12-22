@@ -16,9 +16,9 @@ Dados simulados para testar a interface. As imagens mostram o primeiro quadro se
 
 ## Execução
 
-[Base original](antes.txt) · [Após correção](depois.txt) · [Suíte Node e histórico](suite.txt) · [Regressão com respostas arquivadas](regressao.txt)
+[Base original](antes.txt) · [Revisão de ed2fd2c](intermediario.txt) · [Após correção](depois.txt) · [Suíte Node e histórico](suite.txt) · [Regressão com respostas arquivadas](regressao.txt)
 
-As três cidades passaram pela matriz de 360, 390, 768 e 1100 px de largura por 720 px de altura. O teste da versão original falhou em 92 verificações. Na correção, 132 passaram, incluindo 12 verificações adicionais do destino do atalho que só executam quando o elemento existe. O teste offline desativa a rede do contexto e recarrega a página controlada pelo service worker. Não simula o encerramento do sistema operacional. Os destinos externos dos atalhos não foram testados em celulares físicos.
+As três cidades passaram pela matriz de 360, 390, 768 e 1100 px de largura por 720 px de altura. O teste da versão original falhou em 104 verificações. A versão ed2fd2c falhou em 12 casos de bairro sem leitura local com estação distante marcando zero. Na correção, 144 passaram, incluindo 12 verificações adicionais do destino do atalho que só executam quando o elemento existe. O teste offline desativa a rede, fecha a aba e abre outra no mesmo contexto com o service worker instalado. Não simula o encerramento do sistema operacional. Os destinos externos dos atalhos não foram testados em celulares físicos.
 
 Para reproduzir, use Node 24 e Python com Playwright. Defina CHROMIUM com o caminho do executável. Para a comparação, primeiro compile o commit original em uma cópia separada. Na versão corrigida, execute a partir da raiz.
 
@@ -32,6 +32,8 @@ node testes/reproduzir.mjs /caminho/da/branch-data/history
 A execução contra a base retorna código de erro de propósito. O último comando usa o arquivo histórico da branch data até o corte indicado no script.
 
 ## Decisões e limites
+
+- A cor usa a rede municipal. Para informar que não há chuva medida no bairro, a tela exige uma estação local com leitura zero e até 20 minutos de idade, sem chuva registrada nas demais estações válidas. Um zero distante, isoladamente, mantém a medição local inconclusiva.
 
 - Uma cor salva vale por menos de seis horas desde a coleta, sem renovar o relógio em caso de falha. Avisos antigos sem cor recebem amarelo. O horário exibido usa Brasília. No Rio, o COR participa da mesma regra de prioridade por gravidade.
 - Em Niterói o atalho ativa a camada de apoio do mapa. No Rio abre a [camada municipal no ArcGIS](https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Defesa_Civil/Defesa_Civil/FeatureServer/1). Em São Gonçalo abre a [página de rotas e pontos de apoio](https://www.pmsg.rj.gov.br/defesa-civil-2/rota-segura-e-ponto-de-apoio/). Os dois destinos externos dependem de rede.

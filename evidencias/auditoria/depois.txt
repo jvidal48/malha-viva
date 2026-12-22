@@ -5,6 +5,7 @@ OK 390 nit legado sem cor
 OK 390 nit expiração 6h
 OK 390 nit sem aviso
 OK 390 nit amarelo seco
+OK 390 nit zero distante sem cobertura local
 OK 390 nit ausência de medição
 OK 390 nit laranja futuro
 OK 390 nit ajuda sem alerta
@@ -19,6 +20,7 @@ OK 390 rio COR 2
 OK 390 rio COR 3
 OK 390 rio COR 4
 OK 390 rio COR 5
+OK 390 rio zero distante sem cobertura local
 OK 390 rio futuro regional
 OK 390 rio ajuda sem alerta
 OK 390 rio link de apoio
@@ -27,6 +29,7 @@ OK 390 sg abertura vermelha + ajuda
 OK 390 sg reabertura offline
 OK 390 sg legado sem cor
 OK 390 sg expiração 6h
+OK 390 sg zero distante sem cobertura local
 OK 390 sg futuro regional
 OK 390 sg ajuda sem alerta
 OK 390 sg link de apoio
@@ -38,6 +41,7 @@ OK 360 nit legado sem cor
 OK 360 nit expiração 6h
 OK 360 nit sem aviso
 OK 360 nit amarelo seco
+OK 360 nit zero distante sem cobertura local
 OK 360 nit ausência de medição
 OK 360 nit laranja futuro
 OK 360 nit ajuda sem alerta
@@ -52,6 +56,7 @@ OK 360 rio COR 2
 OK 360 rio COR 3
 OK 360 rio COR 4
 OK 360 rio COR 5
+OK 360 rio zero distante sem cobertura local
 OK 360 rio futuro regional
 OK 360 rio ajuda sem alerta
 OK 360 rio link de apoio
@@ -60,6 +65,7 @@ OK 360 sg abertura vermelha + ajuda
 OK 360 sg reabertura offline
 OK 360 sg legado sem cor
 OK 360 sg expiração 6h
+OK 360 sg zero distante sem cobertura local
 OK 360 sg futuro regional
 OK 360 sg ajuda sem alerta
 OK 360 sg link de apoio
@@ -71,6 +77,7 @@ OK 768 nit legado sem cor
 OK 768 nit expiração 6h
 OK 768 nit sem aviso
 OK 768 nit amarelo seco
+OK 768 nit zero distante sem cobertura local
 OK 768 nit ausência de medição
 OK 768 nit laranja futuro
 OK 768 nit ajuda sem alerta
@@ -85,6 +92,7 @@ OK 768 rio COR 2
 OK 768 rio COR 3
 OK 768 rio COR 4
 OK 768 rio COR 5
+OK 768 rio zero distante sem cobertura local
 OK 768 rio futuro regional
 OK 768 rio ajuda sem alerta
 OK 768 rio link de apoio
@@ -93,6 +101,7 @@ OK 768 sg abertura vermelha + ajuda
 OK 768 sg reabertura offline
 OK 768 sg legado sem cor
 OK 768 sg expiração 6h
+OK 768 sg zero distante sem cobertura local
 OK 768 sg futuro regional
 OK 768 sg ajuda sem alerta
 OK 768 sg link de apoio
@@ -104,6 +113,7 @@ OK 1100 nit legado sem cor
 OK 1100 nit expiração 6h
 OK 1100 nit sem aviso
 OK 1100 nit amarelo seco
+OK 1100 nit zero distante sem cobertura local
 OK 1100 nit ausência de medição
 OK 1100 nit laranja futuro
 OK 1100 nit ajuda sem alerta
@@ -118,6 +128,7 @@ OK 1100 rio COR 2
 OK 1100 rio COR 3
 OK 1100 rio COR 4
 OK 1100 rio COR 5
+OK 1100 rio zero distante sem cobertura local
 OK 1100 rio futuro regional
 OK 1100 rio ajuda sem alerta
 OK 1100 rio link de apoio
@@ -126,6 +137,7 @@ OK 1100 sg abertura vermelha + ajuda
 OK 1100 sg reabertura offline
 OK 1100 sg legado sem cor
 OK 1100 sg expiração 6h
+OK 1100 sg zero distante sem cobertura local
 OK 1100 sg futuro regional
 OK 1100 sg ajuda sem alerta
 OK 1100 sg link de apoio

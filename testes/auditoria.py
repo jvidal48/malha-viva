@@ -48,7 +48,8 @@ with sync_playwright() as w:
   for city in ['nit','rio','sg']:
    future=False
    tag=f'{width} {city} '
-   p=b.new_page(viewport={'width':width,'height':720},timezone_id='America/Sao_Paulo')
+   ctx=b.new_context(viewport={'width':width,'height':720},timezone_id='America/Sao_Paulo')
+   p=ctx.new_page()
    errors=[]
    p.on('pageerror',lambda e:errors.append(str(e)))
    p.set_default_timeout(5000)
@@ -64,7 +65,11 @@ with sync_playwright() as w:
     check(tag+'orientação vermelho',all(s in action().lower() for s in ['alag','encosta','199']))
    p.unroute('**/*')
    p.context.set_offline(True)
-   p.reload(wait_until='domcontentloaded')
+   p.close()
+   p=ctx.new_page()
+   p.set_default_timeout(5000)
+   p.on('pageerror',lambda e:errors.append(str(e)))
+   p.goto(url,wait_until='domcontentloaded')
    p.wait_for_function('!checking' if city=='nit' else '!loading')
    p.wait_for_timeout(120)
    check(tag+'reabertura offline',color()=='vermelho' and 'último aviso salvo às 11:15, sem confirmação' in banner().lower() and 'Sem conexão' in action() and help_visible())
@@ -87,6 +92,8 @@ with sync_playwright() as w:
     set_nit("G.stage='ATENÇÃO'")
     check(tag+'amarelo seco',action()=='Aviso em vigor, sem chuva medida agora. Confira antes de sair.')
     shot('04-amarelo')
+    set_nit("G.rows[0][0]='Estação fora da malha'")
+    check(tag+'zero distante sem cobertura local','sem chuva' not in action().lower() and 'inconclusiv' in action().lower())
     set_nit("G.rows=[]")
     check(tag+'ausência de medição','sem chuva' not in action().lower() and 'inconclusiv' in action().lower())
     future=True
@@ -104,6 +111,9 @@ with sync_playwright() as w:
     p.evaluate("state.cor.data={level:1,title:'Estágio 1',since:Date.now()};render()")
    else:p.evaluate('state.inmet.data.list=[];render()')
    if city!='nit':
+    p.evaluate("state.inmet.data.list=[{start:Date.now()-1000,end:Date.now()+3600000,sev:'Perigo Potencial',desc:'Chuva'}];state.cemaden={at:Date.now(),data:[{lat:area.lat+0.1,lon:area.lon,lidaMs:Date.now(),mm1h:0}]};render()")
+    check(tag+'zero distante sem cobertura local',p.evaluate('policy().usable.length===1 && !policy().nearby.length') and 'sem chuva' not in action().lower() and 'inconclusiv' in action().lower())
+    p.evaluate("state.cemaden=null")
     p.evaluate("state.inmet.data.list=[{start:Date.now()+3600000,end:Date.now()+7200000,sev:'Grande Perigo',desc:'Chuva'}];render()")
     check(tag+'futuro regional',color()=='amarelo' and 'a partir das 12:15' in banner())
     p.evaluate('state.inmet.data.list=[];render()')
@@ -119,7 +129,7 @@ with sync_playwright() as w:
       else:check(tag+'link de apoio',p.locator('#mvSupport').get_attribute('href').startswith('https://'))
    check(tag+'5 abas e dimensões',not errors and p.evaluate('document.documentElement.scrollWidth<=innerWidth && document.querySelector("#mvAction").getBoundingClientRect().bottom<650'))
    if errors:print(errors[:2])
-   p.context.close()
+   ctx.close()
  b.close()
 server.shutdown()
 print(len(fail),'falhas')
